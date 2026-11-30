@@ -476,6 +476,10 @@ public sealed class ManagementViewModelTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new PriceCsvImportResponse(0));
 
+        public Task<InvestManage.Contracts.Portfolio.InvestmentValuationResponse> GetInvestmentValuationAsync(
+            Guid accountId, Guid investmentItemId, DateOnly asOfDate, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
 

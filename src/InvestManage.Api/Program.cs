@@ -5,6 +5,7 @@ using InvestManage.Application.Investments;
 using InvestManage.Application.Transactions;
 using InvestManage.Application.Users;
 using InvestManage.Application.Prices;
+using InvestManage.Application.Portfolio;
 using InvestManage.Infrastructure;
 using InvestManage.Api.Configuration;
 
@@ -31,6 +32,7 @@ builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PriceHistoryService>();
 builder.Services.AddScoped<PriceCsvService>();
+builder.Services.AddScoped<InvestmentValuationService>();
 builder.Services.AddSingleton<IUserCredentialHasher, UserCredentialHasher>();
 
 var connectionString = DatabaseConfiguration.GetConnectionString(

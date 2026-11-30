@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
+using InvestManage.Contracts.Portfolio;
+using InvestManage.Contracts.Prices;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvestManage.Api.Tests.Integration;
@@ -10,6 +12,32 @@ namespace InvestManage.Api.Tests.Integration;
 public sealed class TransactionEntryTests(InvestManageApiFactory factory)
     : IClassFixture<InvestManageApiFactory>
 {
+    [Fact]
+    public async Task Valuation_UsesLatestPriorPriceAndReportsMissingPrices()
+    {
+        await factory.ResetDatabaseAsync();
+        using var client = factory.CreateClient();
+        var (accountId, itemId) = await CreateAssignedInvestmentAsync(client);
+        var buy = await PostAsync(client, accountId, itemId,
+            new CreateTransactionRequest(TransactionType.Buy, new DateOnly(2026, 10, 8), null,
+                10m, 20m, 200m, 0m, "CAD", null));
+        Assert.Equal(HttpStatusCode.Created, buy.StatusCode);
+        var path = $"/api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/valuation?asOfDate=2026-10-10";
+        var missing = await client.GetFromJsonAsync<InvestmentValuationResponse>(path);
+        Assert.Null(missing?.MarketValue);
+
+        var saved = await client.PutAsJsonAsync($"/api/v1/investment-items/{itemId:D}/prices/manual",
+            new SaveManualPriceRequest(new DateOnly(2026, 10, 9), 21.1234m,
+                InvestManage.Contracts.Prices.PriceType.NetAssetValue));
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var valued = await client.GetFromJsonAsync<InvestmentValuationResponse>(path);
+        Assert.Equal(10m, valued?.Units);
+        Assert.Equal(211.23m, valued?.MarketValue);
+        Assert.Equal(11.23m, valued?.UnrealizedGain);
+        Assert.Equal(new DateOnly(2026, 10, 9), valued?.PriceDate);
+    }
+
     [Fact]
     public async Task BuyAndSell_ArePersisted_WhileOversellingIsRejected()
     {

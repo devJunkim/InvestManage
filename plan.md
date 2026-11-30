@@ -165,11 +165,13 @@ Completion criteria:
 
 ## Phase 5 — Portfolio calculation engine
 
-**Status:** Planned
+**Status:** In progress
 
 Suggested branch: `portfolio-calculations`
 
 Deliverables:
+
+INVEST-28 introduces an investment-level average-cost performance estimate and dated valuation API. Account and portfolio aggregation and daily series follow separately. Tax-ready ACB remains dependent on additional return-of-capital, cross-account, and FX data.
 
 - Calculate units, market value, contributions, book cost, realized gain/loss, unrealized gain/loss, total gain/loss, and return percentage.
 - Produce daily account and portfolio valuation series.
@@ -337,4 +339,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-27 CSV import review, then begin Phase 5 portfolio calculations.
+Complete INVEST-28 investment valuation review, then add account and portfolio aggregation and daily series.
