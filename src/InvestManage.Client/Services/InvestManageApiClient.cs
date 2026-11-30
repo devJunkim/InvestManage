@@ -4,6 +4,7 @@ using InvestManage.Contracts;
 using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
+using InvestManage.Contracts.Prices;
 using InvestManage.Contracts.Users;
 
 namespace InvestManage.Client.Services;
@@ -125,6 +126,21 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
         GetAsync<HoldingsResponse>(
             $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/transactions/holdings?asOfDate={asOfDate:yyyy-MM-dd}",
             cancellationToken);
+
+    public Task<IReadOnlyList<PriceHistoryResponse>> GetPricesAsync(Guid investmentItemId,
+        DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>();
+        if (from.HasValue) query.Add($"from={from.Value:yyyy-MM-dd}");
+        if (to.HasValue) query.Add($"to={to.Value:yyyy-MM-dd}");
+        var suffix = query.Count == 0 ? string.Empty : "?" + string.Join("&", query);
+        return GetListAsync<PriceHistoryResponse>($"api/v1/investment-items/{investmentItemId:D}/prices{suffix}", cancellationToken);
+    }
+
+    public Task<PriceHistoryResponse> SaveManualPriceAsync(Guid investmentItemId,
+        SaveManualPriceRequest request, CancellationToken cancellationToken = default) =>
+        SendForResponseAsync<PriceHistoryResponse>(HttpMethod.Put,
+            $"api/v1/investment-items/{investmentItemId:D}/prices/manual", request, cancellationToken);
 
     public Task<TransactionResponse> GetTransactionAsync(
         Guid accountId,

@@ -3,6 +3,7 @@ using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
 using InvestManage.Contracts.Users;
+using InvestManage.Contracts.Prices;
 
 namespace InvestManage.Client.Services;
 
@@ -25,6 +26,8 @@ public interface IInvestManageApiClient
     Task<InvestmentAssignmentResponse> AssignInvestmentAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TransactionResponse>> GetTransactionsAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken = default);
     Task<HoldingsResponse> GetHoldingsAsync(Guid accountId, Guid investmentItemId, DateOnly asOfDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PriceHistoryResponse>> GetPricesAsync(Guid investmentItemId, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default);
+    Task<PriceHistoryResponse> SaveManualPriceAsync(Guid investmentItemId, SaveManualPriceRequest request, CancellationToken cancellationToken = default);
     Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CreateTransactionAsync(Guid accountId, Guid investmentItemId, CreateTransactionRequest request, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CorrectTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CorrectTransactionRequest request, CancellationToken cancellationToken = default);
