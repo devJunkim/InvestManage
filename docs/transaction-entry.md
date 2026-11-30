@@ -9,6 +9,7 @@ All endpoints are scoped to an investment already assigned to an account:
 ```http
 GET  /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions
 GET  /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions/{transactionId}
+GET  /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions/holdings?asOfDate=YYYY-MM-DD
 POST /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions
 POST /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions/{transactionId}/corrections
 ```
@@ -20,6 +21,8 @@ History is returned in deterministic chronological order: trade date, creation t
 A correction never updates or deletes the original financial record. The API creates a replacement transaction whose `CorrectsTransactionId` points to the prior record and whose required `CorrectionReason` explains the change.
 
 History returns both records. `IsSuperseded` identifies a record that has been replaced. Only the latest effective record in a correction chain contributes to holdings, so the audit trail remains complete without double-counting units. A superseded record cannot be corrected again; select its latest replacement instead.
+
+The holdings endpoint returns units held at the end of the requested trade date. It includes effective buy, sell, reinvested distribution, and transfer transactions; cash distributions and fees do not change units. Corrections replace their originals even when the replacement has a different trade date.
 
 ## Transaction types and validation
 

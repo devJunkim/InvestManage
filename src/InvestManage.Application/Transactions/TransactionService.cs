@@ -49,6 +49,23 @@ public sealed class TransactionService(ITransactionRepository repository)
             .ToList();
     }
 
+    public async Task<decimal> UnitsHeldOnAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        DateOnly asOfDate,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifiers(accountId, investmentItemId);
+        if (asOfDate == default)
+        {
+            throw Validation("asOfDate", "An as-of date is required.");
+        }
+
+        var assignment = await RequireAssignmentAsync(accountId, investmentItemId, cancellationToken);
+        var transactions = await repository.ListForAssignmentAsync(assignment.Id, cancellationToken);
+        return TransactionLedger.UnitsHeldOn(transactions, asOfDate);
+    }
+
     public async Task<TransactionResult> GetAsync(
         Guid accountId,
         Guid investmentItemId,

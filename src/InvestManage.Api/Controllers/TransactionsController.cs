@@ -10,6 +10,26 @@ namespace InvestManage.Api.Controllers;
 [Route("api/v1/investment-accounts/{accountId:guid}/investments/{investmentItemId:guid}/transactions")]
 public sealed class TransactionsController(TransactionService service) : ControllerBase
 {
+    [HttpGet("holdings")]
+    [ProducesResponseType<HoldingsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<HoldingsResponse>> Holdings(
+        Guid accountId,
+        Guid investmentItemId,
+        [FromQuery] DateOnly? asOfDate,
+        CancellationToken cancellationToken)
+    {
+        if (asOfDate is null)
+        {
+            return ValidationProblem(new ValidationProblemDetails(
+                new Dictionary<string, string[]> { ["asOfDate"] = ["An as-of date is required."] }));
+        }
+
+        var units = await service.UnitsHeldOnAsync(accountId, investmentItemId, asOfDate.Value, cancellationToken);
+        return Ok(new HoldingsResponse(accountId, investmentItemId, asOfDate.Value, units));
+    }
+
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<TransactionResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
