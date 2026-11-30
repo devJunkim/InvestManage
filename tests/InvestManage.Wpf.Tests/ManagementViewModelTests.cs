@@ -13,6 +13,28 @@ namespace InvestManage.Wpf.Tests;
 public sealed class ManagementViewModelTests
 {
     [Fact]
+    public async Task NewUser_OpensDashboardWithAccountGuidance()
+    {
+        var api = new FakeApiClient
+        {
+            PortfolioResult = new PortfolioValuationResponse(UserId, "CAD", DateOnly.FromDateTime(DateTime.Today),
+                [], 0m, 0m, 0m, 0m, 0m, null, 0)
+        };
+        var viewModel = new MainViewModel(api);
+        Assert.Equal(1, viewModel.SelectedTabIndex);
+
+        viewModel.UserAccess.LoginIdentifier = "jun";
+        viewModel.UserAccess.LoginPassword = "password123";
+        await viewModel.UserAccess.LoginAsync();
+        await viewModel.Dashboard.RefreshAsync();
+
+        Assert.Equal(0, viewModel.SelectedTabIndex);
+        Assert.Contains("create your first account", viewModel.Dashboard.StatusMessage);
+        viewModel.UserAccess.LogoutCommand.Execute(null);
+        Assert.Equal(1, viewModel.SelectedTabIndex);
+    }
+
+    [Fact]
     public async Task Dashboard_ShowsPortfolioTotalsAndInvestmentNames()
     {
         var api = new FakeApiClient();
