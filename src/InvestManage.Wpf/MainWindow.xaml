@@ -26,6 +26,9 @@
             <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}">
                 <views:DashboardView DataContext="{Binding Dashboard}" />
             </TabItem>
+            <TabItem Header="Charts" IsEnabled="{Binding IsAuthenticated}">
+                <views:ChartsView DataContext="{Binding Charts}" />
+            </TabItem>
             <TabItem Header="User access">
                 <views:UserAccessView DataContext="{Binding UserAccess}" />
             </TabItem>
