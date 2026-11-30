@@ -36,4 +36,6 @@ public sealed class PriceHistory
     public PriceType Type { get; private set; }
 
     public string Source { get; private set; }
+
+    public void UpdatePrice(decimal price) => Price = Guard.Positive(price, nameof(price));
 }

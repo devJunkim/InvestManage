@@ -430,6 +430,15 @@ public sealed class ManagementViewModelTests
         public Task<HoldingsResponse> GetHoldingsAsync(Guid accountId, Guid investmentItemId, DateOnly asOfDate, CancellationToken cancellationToken = default) =>
             Task.FromResult(new HoldingsResponse(accountId, investmentItemId, asOfDate, 0m));
 
+        public Task<IReadOnlyList<InvestManage.Contracts.Prices.PriceHistoryResponse>> GetPricesAsync(Guid investmentItemId,
+            DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InvestManage.Contracts.Prices.PriceHistoryResponse>>([]);
+
+        public Task<InvestManage.Contracts.Prices.PriceHistoryResponse> SaveManualPriceAsync(Guid investmentItemId,
+            InvestManage.Contracts.Prices.SaveManualPriceRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new InvestManage.Contracts.Prices.PriceHistoryResponse(Guid.NewGuid(), investmentItemId,
+                request.PriceDate, request.Price, request.Type, "Manual"));
+
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
 

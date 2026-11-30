@@ -2,6 +2,7 @@ using InvestManage.Application.Accounts;
 using InvestManage.Application.Investments;
 using InvestManage.Application.Transactions;
 using InvestManage.Application.Users;
+using InvestManage.Application.Prices;
 using InvestManage.Infrastructure.Persistence;
 using InvestManage.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IInvestmentItemRepository, InvestmentItemRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IPriceHistoryRepository, PriceHistoryRepository>();
 
         return services;
     }
