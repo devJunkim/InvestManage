@@ -148,7 +148,7 @@ Suggested branch: `price-history`
 
 Deliverables:
 
-INVEST-25 introduces the manual price history API and shared client calls. WPF entry, multi-investment entry, and CSV import follow in separate stories.
+INVEST-25 introduces the manual price history API and shared client calls. INVEST-26 adds the WPF price history and entry tab. CSV import follows in a separate story.
 
 - Enter, edit, and review one historical price or NAV.
 - Enter prices for multiple investments for the same date.
@@ -337,4 +337,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-24 date-based holdings calculations and API review, then continue to Phase 4 manual prices and CSV import.
+Complete INVEST-26 WPF price entry review, then implement Phase 4 CSV import.

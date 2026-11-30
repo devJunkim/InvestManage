@@ -35,6 +35,9 @@
             <TabItem Header="Transactions" IsEnabled="{Binding IsAuthenticated}">
                 <views:TransactionsView DataContext="{Binding Transactions}" />
             </TabItem>
+            <TabItem Header="Prices" IsEnabled="{Binding IsAuthenticated}">
+                <views:PricesView DataContext="{Binding Prices}" />
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

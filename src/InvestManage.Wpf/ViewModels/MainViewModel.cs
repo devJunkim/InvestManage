@@ -14,6 +14,7 @@ public sealed class MainViewModel : OperationalViewModel
         Accounts = new AccountsViewModel(apiClient);
         Investments = new InvestmentsViewModel(apiClient);
         Transactions = new TransactionsViewModel(apiClient);
+        Prices = new PricesViewModel(apiClient);
         UserAccess.CurrentUserChanged += user =>
         {
             Accounts.SetCurrentUser(user);
@@ -30,6 +31,7 @@ public sealed class MainViewModel : OperationalViewModel
     public InvestmentsViewModel Investments { get; }
 
     public TransactionsViewModel Transactions { get; }
+    public PricesViewModel Prices { get; }
 
     public bool IsAuthenticated => UserAccess.IsAuthenticated;
 

@@ -3,6 +3,7 @@ using InvestManage.Contracts;
 using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
+using InvestManage.Contracts.Prices;
 using InvestManage.Contracts.Users;
 using InvestManage.Wpf.ViewModels;
 
@@ -10,6 +11,25 @@ namespace InvestManage.Wpf.Tests;
 
 public sealed class ManagementViewModelTests
 {
+    [Fact]
+    public async Task Prices_SavesManualNavAndRefreshesHistory()
+    {
+        var api = new FakeApiClient();
+        api.Items.Add(Item());
+        var viewModel = new PricesViewModel(api);
+
+        await viewModel.LoadInvestmentsAsync();
+        viewModel.SelectedInvestment = Assert.Single(viewModel.Investments);
+        viewModel.PriceDate = new DateTime(2026, 11, 28);
+        viewModel.PriceText = 20.0812m.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        viewModel.SelectedType = PriceType.NetAssetValue;
+        await viewModel.SaveAsync();
+
+        Assert.Equal(20.0812m, api.LastManualPrice?.Price);
+        Assert.Equal(ItemId, api.LastManualPriceTarget);
+        Assert.Equal(20.0812m, Assert.Single(viewModel.History).Price);
+    }
+
     private static readonly Guid UserId = Guid.Parse("7fcb8eb1-a0ec-49ad-8d25-72042c1b269f");
     private static readonly Guid AccountId = Guid.Parse("23bcd69b-6806-4981-a4fc-0ee93a27c123");
     private static readonly Guid ItemId = Guid.Parse("1fe4ca47-03e6-4be9-87de-178b66e3e550");
@@ -334,6 +354,9 @@ public sealed class ManagementViewModelTests
         public CreateTransactionRequest? LastTransaction { get; private set; }
         public CorrectTransactionRequest? LastCorrection { get; private set; }
         public List<TransactionResponse> Transactions { get; } = [];
+        public List<PriceHistoryResponse> Prices { get; } = [];
+        public SaveManualPriceRequest? LastManualPrice { get; private set; }
+        public Guid? LastManualPriceTarget { get; private set; }
 
         public Task<SystemStatusResponse> GetSystemStatusAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new SystemStatusResponse("InvestManage API", "1.0.0", "Test", DateTimeOffset.UtcNow));
@@ -432,12 +455,18 @@ public sealed class ManagementViewModelTests
 
         public Task<IReadOnlyList<InvestManage.Contracts.Prices.PriceHistoryResponse>> GetPricesAsync(Guid investmentItemId,
             DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<InvestManage.Contracts.Prices.PriceHistoryResponse>>([]);
+            Task.FromResult<IReadOnlyList<InvestManage.Contracts.Prices.PriceHistoryResponse>>(Prices.ToList());
 
         public Task<InvestManage.Contracts.Prices.PriceHistoryResponse> SaveManualPriceAsync(Guid investmentItemId,
-            InvestManage.Contracts.Prices.SaveManualPriceRequest request, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new InvestManage.Contracts.Prices.PriceHistoryResponse(Guid.NewGuid(), investmentItemId,
-                request.PriceDate, request.Price, request.Type, "Manual"));
+            InvestManage.Contracts.Prices.SaveManualPriceRequest request, CancellationToken cancellationToken = default)
+        {
+            LastManualPrice = request;
+            LastManualPriceTarget = investmentItemId;
+            var saved = new PriceHistoryResponse(Guid.NewGuid(), investmentItemId, request.PriceDate, request.Price,
+                request.Type, "Manual");
+            Prices.Add(saved);
+            return Task.FromResult(saved);
+        }
 
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
