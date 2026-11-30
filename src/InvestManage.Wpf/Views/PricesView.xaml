@@ -1,0 +1,48 @@
+<UserControl x:Class="InvestManage.Wpf.Views.PricesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal">
+            <Button Content="Load investments" Command="{Binding LoadInvestmentsCommand}" Margin="0,0,10,0"/>
+            <ComboBox Width="360" ItemsSource="{Binding Investments}" SelectedItem="{Binding SelectedInvestment}"
+                      DisplayMemberPath="Code"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,10,0,10">
+            <TextBlock Text="{Binding StatusMessage}"/>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
+            <GroupBox Header="Price history">
+                <DockPanel>
+                    <Button DockPanel.Dock="Top" Content="Refresh history" Command="{Binding LoadHistoryCommand}"
+                            HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                    <DataGrid ItemsSource="{Binding History}" SelectedItem="{Binding SelectedPrice}"
+                              IsReadOnly="True" AutoGenerateColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding PriceDate}" Width="120"/>
+                            <DataGridTextColumn Header="Price" Binding="{Binding Price}" Width="130"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*"/>
+                            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </GroupBox>
+            <GroupBox Grid.Column="2" Header="Manual price">
+                <StackPanel Margin="10">
+                    <TextBlock Text="Date"/>
+                    <DatePicker SelectedDate="{Binding PriceDate}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Price type"/>
+                    <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Price / NAV"/>
+                    <TextBox Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Copy previous" Command="{Binding CopyPreviousCommand}" Margin="0,0,10,0"/>
+                        <Button Content="Save price" Command="{Binding SaveCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+        </Grid>
+    </Grid>
+</UserControl>
