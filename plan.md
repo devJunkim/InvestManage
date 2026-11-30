@@ -187,11 +187,13 @@ Completion criteria:
 
 ## Phase 6 — WPF MVP
 
-**Status:** Planned
+**Status:** In progress
 
 Suggested branch: `wpf-mvp`
 
 Deliverables:
+
+INVEST-31 adds the WPF dashboard and holdings summary. API endpoint settings and further empty/offline polish follow.
 
 - Dashboard.
 - Account and investment navigation.
@@ -339,4 +341,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-30 daily series review, then build the Phase 6 WPF dashboard and daily workflow.
+Complete INVEST-31 WPF dashboard review, then add API endpoint settings and finish the daily workflow.

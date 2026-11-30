@@ -1,0 +1,49 @@
+<UserControl x:Class="InvestManage.Wpf.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Account" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox Width="240" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                      DisplayMemberPath="Name" Margin="0,0,16,0"/>
+            <TextBlock Text="As of" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <DatePicker SelectedDate="{Binding AsOfDate}" Margin="0,0,16,0"/>
+            <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
+            <TextBlock Text="{Binding Currency}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,8,0,12">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#334155"/>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"/>
+        </StackPanel>
+        <WrapPanel Grid.Row="2" Margin="0,0,0,12">
+            <GroupBox Header="Market value" Width="210" Margin="0,0,12,0">
+                <TextBlock Text="{Binding MarketValue, StringFormat=N2, TargetNullValue=Unavailable}" FontSize="22"/>
+            </GroupBox>
+            <GroupBox Header="Total gain / loss" Width="210" Margin="0,0,12,0">
+                <TextBlock Text="{Binding TotalGain, StringFormat=N2, TargetNullValue=Unavailable}" FontSize="22"/>
+            </GroupBox>
+            <GroupBox Header="Net contributions" Width="210" Margin="0,0,12,0">
+                <TextBlock Text="{Binding NetContributions, StringFormat=N2}" FontSize="22"/>
+            </GroupBox>
+            <GroupBox Header="Missing prices" Width="170">
+                <TextBlock Text="{Binding MissingPriceCount}" FontSize="22"/>
+            </GroupBox>
+        </WrapPanel>
+        <GroupBox Grid.Row="3" Header="Holdings">
+            <DataGrid ItemsSource="{Binding Holdings}" IsReadOnly="True" AutoGenerateColumns="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Account" Binding="{Binding Account}" Width="130"/>
+                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="100"/>
+                    <DataGridTextColumn Header="Investment" Binding="{Binding Name}" Width="*"/>
+                    <DataGridTextColumn Header="Units" Binding="{Binding Units, StringFormat=N8}" Width="130"/>
+                    <DataGridTextColumn Header="Book cost" Binding="{Binding BookCost, StringFormat=N2}" Width="110"/>
+                    <DataGridTextColumn Header="Market value" Binding="{Binding MarketValue, StringFormat=N2}" Width="110"/>
+                    <DataGridTextColumn Header="Gain / loss" Binding="{Binding TotalGain, StringFormat=N2}" Width="110"/>
+                    <DataGridTextColumn Header="Price date" Binding="{Binding PriceDate}" Width="110"/>
+                    <DataGridTextColumn Header="Currency" Binding="{Binding Currency}" Width="80"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </GroupBox>
+    </Grid>
+</UserControl>

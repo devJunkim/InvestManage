@@ -4,6 +4,7 @@ using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
 using InvestManage.Contracts.Prices;
+using InvestManage.Contracts.Portfolio;
 using InvestManage.Contracts.Users;
 using InvestManage.Wpf.ViewModels;
 
@@ -11,6 +12,28 @@ namespace InvestManage.Wpf.Tests;
 
 public sealed class ManagementViewModelTests
 {
+    [Fact]
+    public async Task Dashboard_ShowsPortfolioTotalsAndInvestmentNames()
+    {
+        var api = new FakeApiClient();
+        api.Items.Add(Item());
+        api.Accounts.Add(new InvestmentAccountResponse(AccountId, UserId, "RRSP",
+            InvestmentAccountType.RegisteredRetirementSavingsPlan, "CAD", false));
+        var date = new DateOnly(2026, 11, 29);
+        var value = new InvestmentValuationResponse(AccountId, ItemId, date, "CAD",
+            10m, 200m, 200m, 0m, 0m, 0m, 210m, 10m, 10m, 5m, 21m, date, "Manual");
+        var account = new AccountValuationResponse(AccountId, "RRSP", "CAD", date,
+            [value], 200m, 200m, 0m, 210m, 10m, 5m, 0);
+        api.PortfolioResult = new PortfolioValuationResponse(UserId, "CAD", date,
+            [account], 200m, 200m, 0m, 210m, 10m, 5m, 0);
+        var viewModel = new DashboardViewModel(api) { AsOfDate = date.ToDateTime(TimeOnly.MinValue) };
+        await viewModel.SetCurrentUserAsync(User());
+
+        Assert.Equal(210m, viewModel.MarketValue);
+        Assert.Equal("TDB3046", Assert.Single(viewModel.Holdings).Code);
+        Assert.Equal(0, viewModel.MissingPriceCount);
+    }
+
     [Fact]
     public async Task Prices_SavesManualNavAndRefreshesHistory()
     {
@@ -355,6 +378,7 @@ public sealed class ManagementViewModelTests
         public CorrectTransactionRequest? LastCorrection { get; private set; }
         public List<TransactionResponse> Transactions { get; } = [];
         public List<PriceHistoryResponse> Prices { get; } = [];
+        public PortfolioValuationResponse? PortfolioResult { get; set; }
         public SaveManualPriceRequest? LastManualPrice { get; private set; }
         public Guid? LastManualPriceTarget { get; private set; }
 
@@ -486,7 +510,7 @@ public sealed class ManagementViewModelTests
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioValuationResponse> GetPortfolioValuationAsync(
             Guid userId, DateOnly asOfDate, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            Task.FromResult(PortfolioResult!);
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioSeriesResponse> GetAccountSeriesAsync(Guid accountId,
             DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
