@@ -142,6 +142,16 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
         SendForResponseAsync<PriceHistoryResponse>(HttpMethod.Put,
             $"api/v1/investment-items/{investmentItemId:D}/prices/manual", request, cancellationToken);
 
+    public Task<PriceCsvPreviewResponse> PreviewPriceCsvAsync(Guid investmentItemId,
+        PriceCsvRequest request, CancellationToken cancellationToken = default) =>
+        SendForResponseAsync<PriceCsvPreviewResponse>(HttpMethod.Post,
+            $"api/v1/investment-items/{investmentItemId:D}/prices/csv/preview", request, cancellationToken);
+
+    public Task<PriceCsvImportResponse> ImportPriceCsvAsync(Guid investmentItemId,
+        PriceCsvRequest request, CancellationToken cancellationToken = default) =>
+        SendForResponseAsync<PriceCsvImportResponse>(HttpMethod.Post,
+            $"api/v1/investment-items/{investmentItemId:D}/prices/csv/import", request, cancellationToken);
+
     public Task<TransactionResponse> GetTransactionAsync(
         Guid accountId,
         Guid investmentItemId,

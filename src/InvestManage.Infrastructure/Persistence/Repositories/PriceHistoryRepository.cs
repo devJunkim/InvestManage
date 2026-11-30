@@ -25,6 +25,11 @@ public sealed class PriceHistoryRepository(InvestManageDbContext context) : IPri
         context.PriceHistory.SingleOrDefaultAsync(price => price.InvestmentItemId == itemId &&
             price.PriceDate == date && price.Type == type && price.Source == source, cancellationToken);
 
+    public async Task<IReadOnlyList<PriceHistory>> ListBySourceAsync(Guid itemId, string source,
+        CancellationToken cancellationToken) =>
+        await context.PriceHistory.AsNoTracking().Where(price => price.InvestmentItemId == itemId &&
+            price.Source == source).ToListAsync(cancellationToken);
+
     public void Add(PriceHistory price) => context.PriceHistory.Add(price);
     public Task SaveChangesAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 }
