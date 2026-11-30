@@ -47,6 +47,13 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
             null));
         Assert.Equal(HttpStatusCode.Created, sellResponse.StatusCode);
 
+        var beforeSale = await client.GetFromJsonAsync<HoldingsResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions/holdings?asOfDate=2026-10-08");
+        var afterSale = await client.GetFromJsonAsync<HoldingsResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions/holdings?asOfDate=2026-10-09");
+        Assert.Equal(10.5m, beforeSale?.UnitsHeld);
+        Assert.Equal(6.25m, afterSale?.UnitsHeld);
+
         var oversellResponse = await PostAsync(client, accountId, itemId, new CreateTransactionRequest(
             TransactionType.Sell,
             new DateOnly(2026, 10, 9),

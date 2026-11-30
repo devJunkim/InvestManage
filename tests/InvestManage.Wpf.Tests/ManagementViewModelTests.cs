@@ -427,6 +427,9 @@ public sealed class ManagementViewModelTests
         public Task<IReadOnlyList<TransactionResponse>> GetTransactionsAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<TransactionResponse>>(Transactions.OrderBy(item => item.TradeDate).ToList());
 
+        public Task<HoldingsResponse> GetHoldingsAsync(Guid accountId, Guid investmentItemId, DateOnly asOfDate, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new HoldingsResponse(accountId, investmentItemId, asOfDate, 0m));
+
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
 
