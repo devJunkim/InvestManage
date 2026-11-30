@@ -7,6 +7,7 @@ public sealed class MainViewModel : OperationalViewModel
 {
     private readonly IInvestManageApiClient apiClient;
     private string apiStatus = "API connection not checked";
+    private int selectedTabIndex = 1;
 
     public MainViewModel(IInvestManageApiClient apiClient, ApiEndpointSettings? settings = null,
         Uri? currentAddress = null, string? settingsWarning = null)
@@ -26,6 +27,7 @@ public sealed class MainViewModel : OperationalViewModel
             Transactions.SetCurrentUser(user);
             _ = Dashboard.SetCurrentUserAsync(user);
             OnPropertyChanged(nameof(IsAuthenticated));
+            SelectedTabIndex = user is null ? 1 : 0;
         };
         CheckApiCommand = new AsyncCommand(CheckApiAsync);
     }
@@ -42,6 +44,18 @@ public sealed class MainViewModel : OperationalViewModel
     public ApiSettingsViewModel Settings { get; }
 
     public bool IsAuthenticated => UserAccess.IsAuthenticated;
+
+    public int SelectedTabIndex
+    {
+        get => selectedTabIndex;
+        set
+        {
+            if (SetProperty(ref selectedTabIndex, value) && value == 0 && IsAuthenticated)
+            {
+                _ = Dashboard.RefreshAsync();
+            }
+        }
+    }
 
     public string ApiStatus
     {

@@ -22,7 +22,7 @@
             </Grid>
         </Border>
 
-        <TabControl Margin="18" SelectedIndex="1">
+        <TabControl Margin="18" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}">
                 <views:DashboardView DataContext="{Binding Dashboard}" />
             </TabItem>

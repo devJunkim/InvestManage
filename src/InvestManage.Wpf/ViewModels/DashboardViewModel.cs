@@ -86,9 +86,13 @@ public sealed class DashboardViewModel : OperationalViewModel
             foreach (var account in result.Accounts) AddRows(account, catalog);
         }
 
-        StatusMessage = MissingPriceCount == 0
-            ? $"Showing {Holdings.Count} investments as of {date:yyyy-MM-dd}."
-            : $"{MissingPriceCount} held investment(s) lack a price as of {date:yyyy-MM-dd}.";
+        StatusMessage = accounts.Count == 0
+            ? "No accounts yet. Open Accounts to create your first account."
+            : Holdings.Count == 0 || Holdings.All(holding => holding.Units == 0)
+                ? "No holdings yet. Assign an investment to an account, then record a buy transaction."
+                : MissingPriceCount > 0
+                    ? $"{MissingPriceCount} held investment(s) lack a price as of {date:yyyy-MM-dd}. Open Prices to add one."
+                    : $"Showing {Holdings.Count} investments as of {date:yyyy-MM-dd}.";
     }, "Loading dashboard…");
 
     private void AddRows(AccountValuationResponse account, IReadOnlyDictionary<Guid, InvestmentItemResponse> catalog)
