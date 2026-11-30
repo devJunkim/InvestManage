@@ -6,21 +6,55 @@ namespace InvestManage.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/investment-accounts/{accountId:guid}/investments/{investmentItemId:guid}/valuation")]
-public sealed class PortfolioController(InvestmentValuationService service) : ControllerBase
+public sealed class PortfolioController(InvestmentValuationService service, PortfolioSummaryService summaries) : ControllerBase
 {
+    [HttpGet("/api/v1/investment-accounts/{accountId:guid}/valuation")]
+    public async Task<ActionResult<AccountValuationResponse>> Account(Guid accountId,
+        [FromQuery] DateOnly? asOfDate, CancellationToken cancellationToken)
+    {
+        if (asOfDate is null) return MissingDate();
+        var result = await summaries.AccountAsync(accountId, asOfDate.Value, cancellationToken);
+        return Ok(Map(result));
+    }
+
+    [HttpGet("/api/v1/users/{userId:guid}/portfolio/valuation")]
+    public async Task<ActionResult<PortfolioValuationResponse>> UserPortfolio(Guid userId,
+        [FromQuery] DateOnly? asOfDate, CancellationToken cancellationToken)
+    {
+        if (asOfDate is null) return MissingDate();
+        var result = await summaries.UserAsync(userId, asOfDate.Value, cancellationToken);
+        return Ok(new PortfolioValuationResponse(userId, result.CurrencyCode, result.AsOfDate,
+            result.Accounts.Select(Map).ToList(), result.NetContributions, result.BookCost,
+            result.RealizedGain, result.MarketValue, result.TotalGain, result.ReturnPercent,
+            result.MissingPriceCount));
+    }
+
     [HttpGet]
     public async Task<ActionResult<InvestmentValuationResponse>> Get(Guid accountId, Guid investmentItemId,
         [FromQuery] DateOnly? asOfDate, CancellationToken cancellationToken)
     {
-        if (asOfDate is null)
-            return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]>
-            { ["asOfDate"] = ["An as-of date is required."] }));
+        if (asOfDate is null) return MissingDate();
 
         var result = await service.CalculateAsync(accountId, investmentItemId, asOfDate.Value, cancellationToken);
+        return Ok(Map(accountId, investmentItemId, result));
+    }
+
+    private static InvestmentValuationResponse Map(Guid accountId, Guid investmentItemId,
+        InvestmentValuation result)
+    {
         var p = result.Performance;
-        return Ok(new InvestmentValuationResponse(accountId, investmentItemId, result.AsOfDate,
+        return new InvestmentValuationResponse(accountId, investmentItemId, result.AsOfDate,
             result.CurrencyCode, p.Units, p.BookCost, p.NetContributions, p.RealizedGain,
             p.Distributions, p.Expenses, p.MarketValue, p.UnrealizedGain, p.TotalGain,
-            p.ReturnPercent, result.Price, result.PriceDate, result.PriceSource));
+            p.ReturnPercent, result.Price, result.PriceDate, result.PriceSource);
     }
+
+    private static AccountValuationResponse Map(AccountValuation result) =>
+        new(result.AccountId, result.AccountName, result.CurrencyCode, result.AsOfDate,
+            result.Investments.Select(value => Map(result.AccountId, value.InvestmentItemId, value.Valuation)).ToList(),
+            result.NetContributions, result.BookCost, result.RealizedGain, result.MarketValue,
+            result.TotalGain, result.ReturnPercent, result.MissingPriceCount);
+
+    private ActionResult MissingDate() => ValidationProblem(new ValidationProblemDetails(
+        new Dictionary<string, string[]> { ["asOfDate"] = ["An as-of date is required."] }));
 }

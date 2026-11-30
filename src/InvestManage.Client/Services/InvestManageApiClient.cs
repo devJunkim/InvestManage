@@ -159,6 +159,16 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
             $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/valuation?asOfDate={asOfDate:yyyy-MM-dd}",
             cancellationToken);
 
+    public Task<AccountValuationResponse> GetAccountValuationAsync(Guid accountId, DateOnly asOfDate,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<AccountValuationResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/valuation?asOfDate={asOfDate:yyyy-MM-dd}", cancellationToken);
+
+    public Task<PortfolioValuationResponse> GetPortfolioValuationAsync(Guid userId, DateOnly asOfDate,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<PortfolioValuationResponse>(
+            $"api/v1/users/{userId:D}/portfolio/valuation?asOfDate={asOfDate:yyyy-MM-dd}", cancellationToken);
+
     public Task<TransactionResponse> GetTransactionAsync(
         Guid accountId,
         Guid investmentItemId,
