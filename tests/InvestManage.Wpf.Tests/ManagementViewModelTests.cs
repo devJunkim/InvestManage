@@ -468,6 +468,14 @@ public sealed class ManagementViewModelTests
             return Task.FromResult(saved);
         }
 
+        public Task<PriceCsvPreviewResponse> PreviewPriceCsvAsync(Guid investmentItemId, PriceCsvRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PriceCsvPreviewResponse([], [], true));
+
+        public Task<PriceCsvImportResponse> ImportPriceCsvAsync(Guid investmentItemId, PriceCsvRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PriceCsvImportResponse(0));
+
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
 

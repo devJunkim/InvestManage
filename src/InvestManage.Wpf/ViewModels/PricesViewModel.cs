@@ -14,6 +14,10 @@ public sealed class PricesViewModel : OperationalViewModel
     private DateTime? priceDate = DateTime.Today;
     private string priceText = string.Empty;
     private PriceType selectedType = PriceType.NetAssetValue;
+    private string csvText = string.Empty;
+    private PriceCsvPreviewResponse? csvPreview;
+    private string? previewedCsv;
+    private Guid? previewedInvestmentId;
 
     public PricesViewModel(IInvestManageApiClient client)
     {
@@ -23,6 +27,8 @@ public sealed class PricesViewModel : OperationalViewModel
         LoadHistoryCommand = new AsyncCommand(LoadHistoryAsync);
         SaveCommand = new AsyncCommand(SaveAsync);
         CopyPreviousCommand = new RelayCommand(CopyPrevious);
+        PreviewCsvCommand = new AsyncCommand(PreviewCsvAsync);
+        ImportCsvCommand = new AsyncCommand(ImportCsvAsync);
     }
 
     public ObservableCollection<InvestmentItemResponse> Investments { get; } = [];
@@ -32,6 +38,8 @@ public sealed class PricesViewModel : OperationalViewModel
     public AsyncCommand LoadHistoryCommand { get; }
     public AsyncCommand SaveCommand { get; }
     public RelayCommand CopyPreviousCommand { get; }
+    public AsyncCommand PreviewCsvCommand { get; }
+    public AsyncCommand ImportCsvCommand { get; }
 
     public InvestmentItemResponse? SelectedInvestment
     {
@@ -42,6 +50,7 @@ public sealed class PricesViewModel : OperationalViewModel
             {
                 History.Clear();
                 SelectedPrice = null;
+                CsvPreview = null;
                 if (value is not null) _ = LoadHistoryAsync();
             }
         }
@@ -64,6 +73,25 @@ public sealed class PricesViewModel : OperationalViewModel
     public DateTime? PriceDate { get => priceDate; set => SetProperty(ref priceDate, value); }
     public string PriceText { get => priceText; set => SetProperty(ref priceText, value); }
     public PriceType SelectedType { get => selectedType; set => SetProperty(ref selectedType, value); }
+    public string CsvText
+    {
+        get => csvText;
+        set
+        {
+            if (SetProperty(ref csvText, value)) CsvPreview = null;
+        }
+    }
+
+    public PriceCsvPreviewResponse? CsvPreview
+    {
+        get => csvPreview;
+        private set
+        {
+            if (SetProperty(ref csvPreview, value)) OnPropertyChanged(nameof(CanImportCsv));
+        }
+    }
+
+    public bool CanImportCsv => CsvPreview?.CanImport == true;
 
     public Task LoadInvestmentsAsync() => RunAsync(async () =>
     {
@@ -103,4 +131,29 @@ public sealed class PricesViewModel : OperationalViewModel
             && price.Type == SelectedType);
         if (previous is not null) PriceText = previous.Price.ToString(CultureInfo.CurrentCulture);
     }
+
+    public Task PreviewCsvAsync() => RunAsync(async () =>
+    {
+        if (SelectedInvestment is null) throw new InvalidOperationException("Select an investment first.");
+        CsvPreview = await client.PreviewPriceCsvAsync(SelectedInvestment.Id, new PriceCsvRequest(CsvText));
+        previewedCsv = CsvText;
+        previewedInvestmentId = SelectedInvestment.Id;
+        StatusMessage = CsvPreview.CanImport
+            ? $"Previewed {CsvPreview.Rows.Count} CSV prices. Ready to import."
+            : $"CSV has {CsvPreview.Issues.Count} issue(s). Fix the file before importing.";
+    }, "Previewing CSV…");
+
+    public Task ImportCsvAsync() => RunAsync(async () =>
+    {
+        if (!CanImportCsv || SelectedInvestment is null || previewedCsv != CsvText ||
+            previewedInvestmentId != SelectedInvestment.Id)
+            throw new InvalidOperationException("Preview this CSV for the selected investment before importing.");
+
+        var result = await client.ImportPriceCsvAsync(SelectedInvestment.Id, new PriceCsvRequest(CsvText));
+        CsvPreview = null;
+        var history = await client.GetPricesAsync(SelectedInvestment.Id);
+        History.Clear();
+        foreach (var entry in history) History.Add(entry);
+        StatusMessage = $"Imported {result.ImportedCount} prices.";
+    }, "Importing CSV…");
 }

@@ -28,6 +28,8 @@ public interface IInvestManageApiClient
     Task<HoldingsResponse> GetHoldingsAsync(Guid accountId, Guid investmentItemId, DateOnly asOfDate, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PriceHistoryResponse>> GetPricesAsync(Guid investmentItemId, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default);
     Task<PriceHistoryResponse> SaveManualPriceAsync(Guid investmentItemId, SaveManualPriceRequest request, CancellationToken cancellationToken = default);
+    Task<PriceCsvPreviewResponse> PreviewPriceCsvAsync(Guid investmentItemId, PriceCsvRequest request, CancellationToken cancellationToken = default);
+    Task<PriceCsvImportResponse> ImportPriceCsvAsync(Guid investmentItemId, PriceCsvRequest request, CancellationToken cancellationToken = default);
     Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CreateTransactionAsync(Guid accountId, Guid investmentItemId, CreateTransactionRequest request, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CorrectTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CorrectTransactionRequest request, CancellationToken cancellationToken = default);

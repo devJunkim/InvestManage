@@ -30,6 +30,7 @@ builder.Services.AddScoped<InvestmentItemService>();
 builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PriceHistoryService>();
+builder.Services.AddScoped<PriceCsvService>();
 builder.Services.AddSingleton<IUserCredentialHasher, UserCredentialHasher>();
 
 var connectionString = DatabaseConfiguration.GetConnectionString(
