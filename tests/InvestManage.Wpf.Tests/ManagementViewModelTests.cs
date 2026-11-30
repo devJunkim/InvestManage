@@ -13,6 +13,36 @@ namespace InvestManage.Wpf.Tests;
 public sealed class ManagementViewModelTests
 {
     [Fact]
+    public async Task Charts_LoadSelectedInvestmentAndSwitchDisplayMode()
+    {
+        var api = new FakeApiClient();
+        api.Accounts.Add(new InvestmentAccountResponse(AccountId, UserId, "RRSP",
+            InvestmentAccountType.RegisteredRetirementSavingsPlan, "CAD", false));
+        api.Assigned.Add(Item());
+        var date = new DateOnly(2026, 11, 29);
+        api.InvestmentSeriesResult =
+        [
+            new InvestmentSelectionSeriesResponse(ItemId, "TDB3046", "Fund",
+                new PortfolioSeriesResponse("CAD", date, date,
+                    [new PortfolioSeriesPointResponse(date, 100m, 120m, 20m, 0)]))
+        ];
+        var viewModel = new ChartsViewModel(api);
+        await viewModel.SetCurrentUserAsync(User());
+        viewModel.Scope = ChartScope.Investments;
+        Assert.Single(viewModel.Investments).IsSelected = true;
+        viewModel.Range = ChartRange.Custom;
+        viewModel.FromDate = date.ToDateTime(TimeOnly.MinValue);
+        viewModel.ToDate = date.ToDateTime(TimeOnly.MinValue);
+
+        await viewModel.RefreshAsync();
+
+        Assert.Equal(ItemId, Assert.Single(api.LastChartSelection!));
+        Assert.Equal(120m, Assert.Single(Assert.Single(viewModel.ChartLines).Points).Value);
+        viewModel.Mode = ChartMode.ReturnPercent;
+        Assert.Equal(20m, Assert.Single(Assert.Single(viewModel.ChartLines).Points).Value);
+    }
+
+    [Fact]
     public async Task NewUser_OpensDashboardWithAccountGuidance()
     {
         var api = new FakeApiClient
@@ -21,7 +51,7 @@ public sealed class ManagementViewModelTests
                 [], 0m, 0m, 0m, 0m, 0m, null, 0)
         };
         var viewModel = new MainViewModel(api);
-        Assert.Equal(1, viewModel.SelectedTabIndex);
+        Assert.Equal(2, viewModel.SelectedTabIndex);
 
         viewModel.UserAccess.LoginIdentifier = "jun";
         viewModel.UserAccess.LoginPassword = "password123";
@@ -31,7 +61,7 @@ public sealed class ManagementViewModelTests
         Assert.Equal(0, viewModel.SelectedTabIndex);
         Assert.Contains("create your first account", viewModel.Dashboard.StatusMessage);
         viewModel.UserAccess.LogoutCommand.Execute(null);
-        Assert.Equal(1, viewModel.SelectedTabIndex);
+        Assert.Equal(2, viewModel.SelectedTabIndex);
     }
 
     [Fact]
@@ -401,6 +431,8 @@ public sealed class ManagementViewModelTests
         public List<TransactionResponse> Transactions { get; } = [];
         public List<PriceHistoryResponse> Prices { get; } = [];
         public PortfolioValuationResponse? PortfolioResult { get; set; }
+        public IReadOnlyList<InvestmentSelectionSeriesResponse> InvestmentSeriesResult { get; set; } = [];
+        public IReadOnlyList<Guid>? LastChartSelection { get; private set; }
         public SaveManualPriceRequest? LastManualPrice { get; private set; }
         public Guid? LastManualPriceTarget { get; private set; }
 
@@ -544,8 +576,11 @@ public sealed class ManagementViewModelTests
 
         public Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
             IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
-            CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            CancellationToken cancellationToken = default)
+        {
+            LastChartSelection = investmentItemIds;
+            return Task.FromResult(InvestmentSeriesResult);
+        }
 
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));

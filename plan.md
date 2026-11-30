@@ -214,7 +214,7 @@ Completion criteria:
 
 Suggested branch: `portfolio-charts`
 
-INVEST-34 adds selected-investment daily series to the API. WPF chart controls, smoothing, comparison modes, downsampling, and measured tuning follow.
+INVEST-34 adds selected-investment daily series to the API. INVEST-35 adds WPF chart controls, comparison modes, smoothing, and drawing downsampling. Measured query tuning follows.
 
 Deliverables:
 
@@ -343,4 +343,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-34 selected-investment series review, then build WPF chart controls and rendering.
+Complete INVEST-35 WPF charts review, then measure and tune multi-year chart queries.

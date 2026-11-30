@@ -1,0 +1,69 @@
+<UserControl x:Class="InvestManage.Wpf.Views.ChartsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:InvestManage.Wpf.ViewModels"
+             xmlns:local="clr-namespace:InvestManage.Wpf.Views">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Chart choices" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <TextBlock Text="Scope"/>
+                <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Margin="0,4,0,12"/>
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="{x:Static vm:ChartScope.Account}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Account"/>
+                    <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                              DisplayMemberPath="Name" Margin="0,4,0,12"/>
+                </StackPanel>
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Scope}" Value="{x:Static vm:ChartScope.Investments}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Investments (up to 10)"/>
+                    <ItemsControl ItemsSource="{Binding Investments}" Margin="0,4,0,12">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected}" Margin="0,2"/></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <Button Content="Refresh choices" Command="{Binding LoadOptionsCommand}" Margin="0,0,0,14"/>
+                <TextBlock Text="Range"/>
+                <ComboBox ItemsSource="{Binding Ranges}" SelectedItem="{Binding Range}" Margin="0,4,0,12"/>
+                <TextBlock Text="From"/>
+                <DatePicker SelectedDate="{Binding FromDate}" Margin="0,4,0,12"/>
+                <TextBlock Text="To"/>
+                <DatePicker SelectedDate="{Binding ToDate}" Margin="0,4,0,12"/>
+                <TextBlock Text="Show"/>
+                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Margin="0,4,0,12"/>
+                <Button Content="Draw chart" Command="{Binding RefreshCommand}"/>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <StackPanel Margin="8,0,0,8">
+                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="DarkRed" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Border Grid.Row="1" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Margin="8,0,0,0">
+                <local:ChartPlot Lines="{Binding ChartLines}" Mode="{Binding Mode}"/>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
