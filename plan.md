@@ -193,7 +193,7 @@ Suggested branch: `wpf-mvp`
 
 Deliverables:
 
-INVEST-31 adds the WPF dashboard and holdings summary. API endpoint settings and further empty/offline polish follow.
+INVEST-31 adds the WPF dashboard and holdings summary. INVEST-32 adds locally saved API endpoint settings. Further empty/offline polish follows.
 
 - Dashboard.
 - Account and investment navigation.
@@ -341,4 +341,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-31 WPF dashboard review, then add API endpoint settings and finish the daily workflow.
+Complete INVEST-32 API endpoint settings review, then finish the WPF daily workflow before Phase 7 charts.

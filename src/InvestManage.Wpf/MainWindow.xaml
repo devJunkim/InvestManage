@@ -41,6 +41,9 @@
             <TabItem Header="Prices" IsEnabled="{Binding IsAuthenticated}">
                 <views:PricesView DataContext="{Binding Prices}" />
             </TabItem>
+            <TabItem Header="Settings">
+                <views:ApiSettingsView DataContext="{Binding Settings}" />
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

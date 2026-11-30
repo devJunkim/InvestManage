@@ -1,4 +1,5 @@
 using InvestManage.Client.Services;
+using InvestManage.Wpf.Configuration;
 
 namespace InvestManage.Wpf.ViewModels;
 
@@ -7,7 +8,8 @@ public sealed class MainViewModel : OperationalViewModel
     private readonly IInvestManageApiClient apiClient;
     private string apiStatus = "API connection not checked";
 
-    public MainViewModel(IInvestManageApiClient apiClient)
+    public MainViewModel(IInvestManageApiClient apiClient, ApiEndpointSettings? settings = null,
+        Uri? currentAddress = null, string? settingsWarning = null)
     {
         this.apiClient = apiClient;
         UserAccess = new UserAccessViewModel(apiClient);
@@ -16,6 +18,8 @@ public sealed class MainViewModel : OperationalViewModel
         Transactions = new TransactionsViewModel(apiClient);
         Prices = new PricesViewModel(apiClient);
         Dashboard = new DashboardViewModel(apiClient);
+        Settings = new ApiSettingsViewModel(settings ?? ApiEndpointSettings.ForCurrentUser(),
+            currentAddress ?? ApiEndpointSettings.DefaultAddress, settingsWarning);
         UserAccess.CurrentUserChanged += user =>
         {
             Accounts.SetCurrentUser(user);
@@ -35,6 +39,7 @@ public sealed class MainViewModel : OperationalViewModel
     public TransactionsViewModel Transactions { get; }
     public PricesViewModel Prices { get; }
     public DashboardViewModel Dashboard { get; }
+    public ApiSettingsViewModel Settings { get; }
 
     public bool IsAuthenticated => UserAccess.IsAuthenticated;
 
@@ -46,10 +51,18 @@ public sealed class MainViewModel : OperationalViewModel
 
     public AsyncCommand CheckApiCommand { get; }
 
-    public Task CheckApiAsync() => RunAsync(async () =>
+    public async Task CheckApiAsync()
     {
-        var status = await apiClient.GetSystemStatusAsync();
-        ApiStatus = $"Connected to {status.Service} ({status.Environment})";
-        StatusMessage = "API connection succeeded.";
-    }, "Checking API connection…");
+        await RunAsync(async () =>
+        {
+            var status = await apiClient.GetSystemStatusAsync();
+            ApiStatus = $"Connected to {status.Service} ({status.Environment})";
+            StatusMessage = "API connection succeeded.";
+        }, "Checking API connection…");
+
+        if (ErrorMessage is not null)
+        {
+            ApiStatus = $"API unavailable: {ErrorMessage}";
+        }
+    }
 }
