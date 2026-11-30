@@ -12,8 +12,9 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
     {
         builder.ToTable("Transactions", tableBuilder =>
         {
-            tableBuilder.HasCheckConstraint("CK_Transactions_Quantity_Positive", "[Quantity] > 0");
-            tableBuilder.HasCheckConstraint("CK_Transactions_UnitPrice_Positive", "[UnitPrice] > 0");
+            tableBuilder.HasCheckConstraint("CK_Transactions_Quantity_NotNegative", "[Quantity] >= 0");
+            tableBuilder.HasCheckConstraint("CK_Transactions_UnitPrice_NotNegative", "[UnitPrice] >= 0");
+            tableBuilder.HasCheckConstraint("CK_Transactions_Amount_NotNegative", "[Amount] >= 0");
             tableBuilder.HasCheckConstraint("CK_Transactions_Fees_NotNegative", "[Fees] >= 0");
             tableBuilder.HasCheckConstraint(
                 "CK_Transactions_SettlementDate",
@@ -27,10 +28,16 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.Property(transaction => transaction.SettlementDate).HasColumnType("date");
         builder.Property(transaction => transaction.Quantity).HasPrecision(28, 8).IsRequired();
         builder.Property(transaction => transaction.UnitPrice).HasPrecision(19, 8).IsRequired();
+        builder.Property(transaction => transaction.Amount).HasPrecision(19, 4).IsRequired();
         builder.Property(transaction => transaction.Fees).HasPrecision(19, 4).IsRequired();
         builder.Property(transaction => transaction.CurrencyCode).HasMaxLength(3).IsFixedLength().IsRequired();
         builder.Property(transaction => transaction.Notes).HasMaxLength(2000);
         builder.Property(transaction => transaction.CreatedAtUtc).IsRequired();
+        builder.Property(transaction => transaction.CorrectionReason).HasMaxLength(500);
+
+        builder.HasIndex(transaction => transaction.CorrectsTransactionId)
+            .IsUnique()
+            .HasFilter("[CorrectsTransactionId] IS NOT NULL");
 
         builder.HasIndex(transaction => new
         {
@@ -48,6 +55,11 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.HasOne<Currency>()
             .WithMany()
             .HasForeignKey(transaction => transaction.CurrencyCode)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Transaction>()
+            .WithMany()
+            .HasForeignKey(transaction => transaction.CorrectsTransactionId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -23,6 +23,9 @@ public sealed class TransactionsViewModel : OperationalViewModel
     private decimal fees;
     private string currencyCode = "CAD";
     private string? notes;
+    private string? correctionReason;
+    private TransactionResponse? selectedHistoryTransaction;
+    private Guid? correctionTargetId;
     private bool calculationIsCurrent;
 
     public TransactionsViewModel(IInvestManageApiClient apiClient)
@@ -30,6 +33,9 @@ public sealed class TransactionsViewModel : OperationalViewModel
         this.apiClient = apiClient;
         TransactionTypes = Enum.GetValues<TransactionType>();
         RefreshAccountsCommand = new AsyncCommand(RefreshAccountsAsync);
+        RefreshHistoryCommand = new AsyncCommand(LoadHistoryAsync);
+        BeginCorrectionCommand = new RelayCommand(BeginCorrection, CanBeginCorrection);
+        CancelCorrectionCommand = new RelayCommand(CancelCorrection, () => IsCorrectionMode);
         SaveCommand = new AsyncCommand(SaveAsync);
     }
 
@@ -37,9 +43,17 @@ public sealed class TransactionsViewModel : OperationalViewModel
 
     public ObservableCollection<InvestmentItemResponse> Investments { get; } = [];
 
+    public ObservableCollection<TransactionResponse> TransactionHistory { get; } = [];
+
     public IReadOnlyList<TransactionType> TransactionTypes { get; }
 
     public AsyncCommand RefreshAccountsCommand { get; }
+
+    public AsyncCommand RefreshHistoryCommand { get; }
+
+    public RelayCommand BeginCorrectionCommand { get; }
+
+    public RelayCommand CancelCorrectionCommand { get; }
 
     public AsyncCommand SaveCommand { get; }
 
@@ -61,16 +75,34 @@ public sealed class TransactionsViewModel : OperationalViewModel
         get => selectedInvestment;
         set
         {
-            if (SetProperty(ref selectedInvestment, value) && value is not null)
+            if (SetProperty(ref selectedInvestment, value))
             {
-                CurrencyCode = value.CurrencyCode;
+                TransactionHistory.Clear();
+                SelectedHistoryTransaction = null;
+                if (value is not null)
+                {
+                    CurrencyCode = value.CurrencyCode;
+                    _ = LoadHistoryAsync();
+                }
+
+                CancelCorrection();
                 calculationIsCurrent = false;
                 OnPropertyChanged(nameof(RequiresCalculationConfirmation));
             }
         }
     }
 
-    public TransactionType SelectedType { get => selectedType; set => SetProperty(ref selectedType, value); }
+    public TransactionType SelectedType
+    {
+        get => selectedType;
+        set
+        {
+            if (SetProperty(ref selectedType, value))
+            {
+                OnPropertyChanged(nameof(TypeGuidance));
+            }
+        }
+    }
 
     public DateTime? TradeDate { get => tradeDate; set => SetProperty(ref tradeDate, value); }
 
@@ -118,7 +150,35 @@ public sealed class TransactionsViewModel : OperationalViewModel
 
     public string? Notes { get => notes; set => SetProperty(ref notes, value); }
 
+    public string? CorrectionReason { get => correctionReason; set => SetProperty(ref correctionReason, value); }
+
+    public TransactionResponse? SelectedHistoryTransaction
+    {
+        get => selectedHistoryTransaction;
+        set
+        {
+            if (SetProperty(ref selectedHistoryTransaction, value))
+            {
+                BeginCorrectionCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsCorrectionMode => correctionTargetId.HasValue;
+
+    public string SaveButtonText => IsCorrectionMode ? "Save correction" : "Save transaction";
+
+    public string TypeGuidance => SelectedType switch
+    {
+        TransactionType.CashDistribution => "Enter the cash amount; quantity, unit price, and fees must be zero.",
+        TransactionType.Fee => "Enter the fee as the amount; quantity, unit price, and separate fees must be zero.",
+        TransactionType.TransferIn or TransactionType.TransferOut => "Quantity is required. Unit price, amount, and fees may be zero.",
+        TransactionType.ReinvestedDistribution => "Quantity, unit price, and amount are required; units are added to holdings.",
+        _ => "Quantity, unit price, and amount are required."
+    };
+
     public bool RequiresCalculationConfirmation =>
+        SelectedType is not TransactionType.CashDistribution and not TransactionType.Fee &&
         !calculationIsCurrent && Quantity > 0 && UnitPrice > 0 && Amount > 0;
 
     public bool Calculate(bool allValuesConfirmed)
@@ -129,6 +189,21 @@ public sealed class TransactionsViewModel : OperationalViewModel
             ErrorMessage = "Select an investment before calculating transaction values.";
             StatusMessage = "The calculation failed.";
             return false;
+        }
+
+        if (SelectedType is TransactionType.CashDistribution or TransactionType.Fee)
+        {
+            calculationIsCurrent = true;
+            StatusMessage = "Cash-only transactions use the entered amount without quantity or unit-price calculation.";
+            return true;
+        }
+
+        if (SelectedType is TransactionType.TransferIn or TransactionType.TransferOut && Quantity > 0 &&
+            (UnitPrice <= 0 || Amount <= 0))
+        {
+            calculationIsCurrent = true;
+            StatusMessage = "Transfer will use the entered quantity; cost information is optional.";
+            return true;
         }
 
         var quantity = Quantity;
@@ -209,6 +284,7 @@ public sealed class TransactionsViewModel : OperationalViewModel
     public Task LoadInvestmentsAsync() => RunAsync(async () =>
     {
         Investments.Clear();
+        TransactionHistory.Clear();
         if (SelectedAccount is null)
         {
             StatusMessage = "Select an account.";
@@ -227,6 +303,26 @@ public sealed class TransactionsViewModel : OperationalViewModel
             : $"Loaded {Investments.Count} assigned investment(s).";
     }, "Loading assigned investments…");
 
+    public Task LoadHistoryAsync() => RunAsync(async () =>
+    {
+        TransactionHistory.Clear();
+        if (SelectedAccount is null || SelectedInvestment is null)
+        {
+            StatusMessage = "Select an account and investment to review transaction history.";
+            return;
+        }
+
+        var transactions = await apiClient.GetTransactionsAsync(SelectedAccount.Id, SelectedInvestment.Id);
+        foreach (var transaction in transactions)
+        {
+            TransactionHistory.Add(transaction);
+        }
+
+        StatusMessage = TransactionHistory.Count == 0
+            ? "No transactions have been recorded for this investment."
+            : $"Loaded {TransactionHistory.Count} transaction(s) in chronological order.";
+    }, "Loading transaction history…");
+
     public Task SaveAsync() => RunAsync(async () =>
     {
         var account = SelectedAccount ?? throw new InvalidOperationException("Select an account.");
@@ -237,25 +333,45 @@ public sealed class TransactionsViewModel : OperationalViewModel
             return;
         }
 
-        await apiClient.CreateTransactionAsync(
-            account.Id,
-            investment.Id,
-            new CreateTransactionRequest(
-                SelectedType,
-                DateOnly.FromDateTime(selectedTradeDate),
-                SettlementDate.HasValue ? DateOnly.FromDateTime(SettlementDate.Value) : null,
-                Quantity,
-                UnitPrice,
-                Fees,
-                CurrencyCode,
-                Notes));
+        if (IsCorrectionMode)
+        {
+            await apiClient.CorrectTransactionAsync(
+                account.Id,
+                investment.Id,
+                correctionTargetId!.Value,
+                new CorrectTransactionRequest(
+                    SelectedType,
+                    DateOnly.FromDateTime(selectedTradeDate),
+                    SettlementDate.HasValue ? DateOnly.FromDateTime(SettlementDate.Value) : null,
+                    Quantity,
+                    UnitPrice,
+                    Amount,
+                    Fees,
+                    CurrencyCode,
+                    Notes,
+                    CorrectionReason));
+            StatusMessage = "Correction saved; the original transaction remains in the audit history.";
+        }
+        else
+        {
+            await apiClient.CreateTransactionAsync(
+                account.Id,
+                investment.Id,
+                new CreateTransactionRequest(
+                    SelectedType,
+                    DateOnly.FromDateTime(selectedTradeDate),
+                    SettlementDate.HasValue ? DateOnly.FromDateTime(SettlementDate.Value) : null,
+                    Quantity,
+                    UnitPrice,
+                    Amount,
+                    Fees,
+                    CurrencyCode,
+                    Notes));
+            StatusMessage = $"{SelectedType} transaction saved.";
+        }
 
-        Quantity = 0;
-        UnitPrice = 0;
-        Amount = 0;
-        Fees = 0;
-        Notes = null;
-        StatusMessage = $"{SelectedType} transaction saved.";
+        ClearEntry();
+        await LoadHistoryCoreAsync(account.Id, investment.Id);
     }, "Saving transaction…");
 
     public void SetCurrentUser(UserResponse? user)
@@ -264,8 +380,80 @@ public sealed class TransactionsViewModel : OperationalViewModel
         SelectedAccount = null;
         Accounts.Clear();
         Investments.Clear();
+        TransactionHistory.Clear();
+        CancelCorrection();
         StatusMessage = user is null ? "Sign in to enter transactions." : "Select Load accounts to continue.";
         ErrorMessage = null;
+    }
+
+    private bool CanBeginCorrection() =>
+        SelectedHistoryTransaction is { IsSuperseded: false };
+
+    private void BeginCorrection()
+    {
+        var selected = SelectedHistoryTransaction;
+        if (selected is null || selected.IsSuperseded)
+        {
+            return;
+        }
+
+        correctionTargetId = selected.Id;
+        SelectedType = selected.Type;
+        TradeDate = selected.TradeDate.ToDateTime(TimeOnly.MinValue);
+        SettlementDate = selected.SettlementDate?.ToDateTime(TimeOnly.MinValue);
+        Quantity = selected.Quantity;
+        UnitPrice = selected.UnitPrice;
+        Amount = selected.Amount;
+        Fees = selected.Fees;
+        CurrencyCode = selected.CurrencyCode;
+        Notes = selected.Notes;
+        CorrectionReason = null;
+        calculationIsCurrent = true;
+        RaiseCorrectionProperties();
+        StatusMessage = "Edit the values, enter a correction reason, then save the correction.";
+    }
+
+    private void CancelCorrection()
+    {
+        if (!IsCorrectionMode)
+        {
+            return;
+        }
+
+        correctionTargetId = null;
+        CorrectionReason = null;
+        RaiseCorrectionProperties();
+        StatusMessage = "Correction cancelled.";
+    }
+
+    private void ClearEntry()
+    {
+        correctionTargetId = null;
+        Quantity = 0;
+        UnitPrice = 0;
+        Amount = 0;
+        Fees = 0;
+        Notes = null;
+        CorrectionReason = null;
+        RaiseCorrectionProperties();
+    }
+
+    private async Task LoadHistoryCoreAsync(Guid accountId, Guid investmentItemId)
+    {
+        var transactions = await apiClient.GetTransactionsAsync(accountId, investmentItemId);
+        TransactionHistory.Clear();
+        foreach (var transaction in transactions)
+        {
+            TransactionHistory.Add(transaction);
+        }
+    }
+
+    private void RaiseCorrectionProperties()
+    {
+        OnPropertyChanged(nameof(IsCorrectionMode));
+        OnPropertyChanged(nameof(SaveButtonText));
+        CancelCorrectionCommand.RaiseCanExecuteChanged();
+        BeginCorrectionCommand.RaiseCanExecuteChanged();
     }
 
     private void SetEntryText(ref string field, string value, string propertyName)

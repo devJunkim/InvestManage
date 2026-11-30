@@ -10,6 +10,11 @@ public interface ITransactionRepository
         Guid investmentItemId,
         CancellationToken cancellationToken);
 
+    Task<AccountInvestment?> FindAssignmentAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        CancellationToken cancellationToken);
+
     Task<bool> CurrencyExistsAsync(string currencyCode, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Transaction>> ListForAssignmentAsync(

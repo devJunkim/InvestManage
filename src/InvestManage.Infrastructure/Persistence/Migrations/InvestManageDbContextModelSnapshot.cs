@@ -211,6 +211,17 @@ namespace InvestManage.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AccountInvestmentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("CorrectsTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -247,19 +258,25 @@ namespace InvestManage.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CorrectsTransactionId")
+                        .IsUnique()
+                        .HasFilter("[CorrectsTransactionId] IS NOT NULL");
+
                     b.HasIndex("CurrencyCode");
 
                     b.HasIndex("AccountInvestmentId", "TradeDate", "CreatedAtUtc", "Id");
 
                     b.ToTable("Transactions", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Transactions_Amount_NotNegative", "[Amount] >= 0");
+
                             t.HasCheckConstraint("CK_Transactions_Fees_NotNegative", "[Fees] >= 0");
 
-                            t.HasCheckConstraint("CK_Transactions_Quantity_Positive", "[Quantity] > 0");
+                            t.HasCheckConstraint("CK_Transactions_Quantity_NotNegative", "[Quantity] >= 0");
 
                             t.HasCheckConstraint("CK_Transactions_SettlementDate", "[SettlementDate] IS NULL OR [SettlementDate] >= [TradeDate]");
 
-                            t.HasCheckConstraint("CK_Transactions_UnitPrice_Positive", "[UnitPrice] > 0");
+                            t.HasCheckConstraint("CK_Transactions_UnitPrice_NotNegative", "[UnitPrice] >= 0");
                         });
                 });
 
@@ -374,6 +391,11 @@ namespace InvestManage.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AccountInvestmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("InvestManage.Domain.Transactions.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("CorrectsTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("InvestManage.Domain.Currencies.Currency", null)
                         .WithMany()

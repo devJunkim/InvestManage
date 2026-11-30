@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvestManage.Api.Errors;
 
-public sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsService)
+public sealed class ApiExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    ILogger<ApiExceptionHandler> logger)
     : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
@@ -12,6 +14,12 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsSer
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is not ApplicationValidationException and not ResourceNotFoundException)
+        {
+            logger.LogError(exception, "An unhandled exception occurred while processing {Method} {Path}.",
+                httpContext.Request.Method, httpContext.Request.Path);
+        }
+
         var problemDetails = exception switch
         {
             ApplicationValidationException validationException =>

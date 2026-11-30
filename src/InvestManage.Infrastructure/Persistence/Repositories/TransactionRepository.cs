@@ -29,6 +29,18 @@ public sealed class TransactionRepository(InvestManageDbContext context) : ITran
                     assignment.InvestmentItemId == investmentItemId,
                 cancellationToken);
 
+    public Task<AccountInvestment?> FindAssignmentAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        CancellationToken cancellationToken) =>
+        context.AccountInvestments
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                assignment =>
+                    assignment.InvestmentAccountId == accountId &&
+                    assignment.InvestmentItemId == investmentItemId,
+                cancellationToken);
+
     public Task<bool> CurrencyExistsAsync(string currencyCode, CancellationToken cancellationToken) =>
         context.Currencies.AnyAsync(currency => currency.Code == currencyCode, cancellationToken);
 

@@ -10,9 +10,9 @@ The [InvestManage ERD](../output/pdf/InvestManage-ERD.pdf) shows the tables, key
 
 - Prices and unit prices use `decimal(19,8)`.
 - Quantities use `decimal(28,8)` to preserve fractional fund units.
-- Fees use `decimal(19,4)`.
+- Transaction amounts and fees use `decimal(19,4)`.
 - Trade, settlement, and price-history dates use SQL Server `date` columns.
-- Check constraints reject non-positive prices, quantities, and unit prices, negative fees, settlement dates before trade dates, and investment price precision outside zero to eight decimal places.
+- Check constraints reject non-positive historical prices, negative transaction amounts/quantities/unit prices/fees, settlement dates before trade dates, and investment price precision outside zero to eight decimal places. Type-specific positive/zero requirements are enforced by the application service.
 
 ## Indexes
 
@@ -26,8 +26,9 @@ The [InvestManage ERD](../output/pdf/InvestManage-ERD.pdf) shows the tables, key
 | `AccountInvestments` | `InvestmentAccountId`, `InvestmentItemId` (unique) | Prevent duplicate assignment of an investment to an account and list account holdings. |
 | `PriceHistory` | `InvestmentItemId`, `PriceDate`, `Type`, `Source` (unique) | Retrieve investment price ranges and reject duplicate prices from the same source and type for a date. |
 | `Transactions` | `AccountInvestmentId`, `TradeDate`, `CreatedAtUtc`, `Id` | Rebuild an account investment's holdings in deterministic ledger order. |
+| `Transactions` | `CorrectsTransactionId` (unique when present) | Ensure one traceable replacement per transaction while allowing correction chains. |
 
-SQL Server also creates supporting indexes for foreign keys that are not already covered by these indexes. All relationships use restrictive deletes so referenced financial history cannot be removed through cascading deletion.
+`Transactions.CorrectsTransactionId` is a restrictive self-reference. A correction is a new row rather than a destructive edit; superseded rows remain available for audit while holdings calculations use only the latest effective row. SQL Server also creates supporting indexes for foreign keys that are not already covered by these indexes. All relationships use restrictive deletes so referenced financial history cannot be removed through cascading deletion.
 
 User passwords are never stored directly. `Users.PasswordHash` contains the versioned hash produced by ASP.NET Core's password hasher. Existing users that predate credential support receive legacy placeholder identities and must register a new credentialed user.
 

@@ -23,6 +23,7 @@ public sealed class TransactionServiceTests
         {
             Quantity = field == "quantity" ? 0 : 10,
             UnitPrice = field == "unitPrice" ? 0 : 20.0812m,
+            Amount = 200.81m,
             Fees = field == "fees" ? -1 : 0,
             SettlementDate = field == "settlementDate" ? new DateOnly(2026, 9, 30) : null,
             CurrencyCode = field == "currencyCode" ? "CA" : "CAD"
@@ -48,6 +49,7 @@ public sealed class TransactionServiceTests
 
         Assert.Equal(12.345678m, result.Transaction.Quantity);
         Assert.Equal(20.0812m, result.Transaction.UnitPrice);
+        Assert.Equal(200.81m, result.Transaction.Amount);
         Assert.Equal("Initial purchase", result.Transaction.Notes);
         Assert.Same(result.Transaction, Assert.Single(repository.Transactions));
         Assert.Equal(1, repository.SaveCount);
@@ -102,6 +104,126 @@ public sealed class TransactionServiceTests
             new TransactionService(repository).CreateAsync(ValidCommand()));
     }
 
+    [Theory]
+    [InlineData(TransactionType.CashDistribution)]
+    [InlineData(TransactionType.Fee)]
+    public async Task Create_CashOnlyType_PersistsAmountWithoutUnits(TransactionType type)
+    {
+        var repository = new FakeRepository();
+
+        var result = await new TransactionService(repository).CreateAsync(ValidCommand() with
+        {
+            Type = type,
+            Quantity = 0,
+            UnitPrice = 0,
+            Amount = 42.25m
+        });
+
+        Assert.Equal(0, result.Transaction.Quantity);
+        Assert.Equal(0, result.Transaction.UnitPrice);
+        Assert.Equal(42.25m, result.Transaction.Amount);
+    }
+
+    [Fact]
+    public async Task Create_ReinvestmentAndTransferIn_AddUnitsBeforeTransferOut()
+    {
+        var repository = new FakeRepository();
+        var service = new TransactionService(repository);
+
+        await service.CreateAsync(ValidCommand() with
+        {
+            Type = TransactionType.ReinvestedDistribution,
+            Quantity = 2,
+            UnitPrice = 10,
+            Amount = 20
+        });
+        await service.CreateAsync(ValidCommand() with
+        {
+            Type = TransactionType.TransferIn,
+            TradeDate = new DateOnly(2026, 10, 2),
+            Quantity = 3,
+            UnitPrice = 0,
+            Amount = 0
+        });
+        await service.CreateAsync(ValidCommand() with
+        {
+            Type = TransactionType.TransferOut,
+            TradeDate = new DateOnly(2026, 10, 3),
+            Quantity = 5,
+            UnitPrice = 0,
+            Amount = 0
+        });
+
+        Assert.Equal(3, repository.Transactions.Count);
+    }
+
+    [Fact]
+    public async Task Correct_CreatesLinkedReplacementAndPreservesOriginal()
+    {
+        var repository = new FakeRepository();
+        var original = Transaction(TransactionType.Buy, new DateOnly(2026, 10, 1), 10);
+        repository.Transactions.Add(original);
+        var service = new TransactionService(repository);
+
+        var result = await service.CorrectAsync(new CorrectTransactionCommand(
+            AccountId,
+            ItemId,
+            original.Id,
+            TransactionType.Buy,
+            new DateOnly(2026, 10, 1),
+            null,
+            12,
+            20.0812m,
+            240.97m,
+            0,
+            "CAD",
+            "Corrected units",
+            "Broker statement showed 12 units"));
+        var history = await service.ListAsync(AccountId, ItemId);
+
+        Assert.Equal(original.Id, result.Transaction.CorrectsTransactionId);
+        Assert.Equal("Broker statement showed 12 units", result.Transaction.CorrectionReason);
+        Assert.Equal(2, repository.Transactions.Count);
+        Assert.True(history.Single(item => item.Transaction.Id == original.Id).IsSuperseded);
+        Assert.False(history.Single(item => item.Transaction.Id == result.Transaction.Id).IsSuperseded);
+    }
+
+    [Fact]
+    public async Task Correct_RequiresReasonAndRejectsChangeThatMakesLaterBalanceNegative()
+    {
+        var repository = new FakeRepository();
+        var buy = Transaction(TransactionType.Buy, new DateOnly(2026, 10, 1), 10);
+        repository.Transactions.Add(buy);
+        repository.Transactions.Add(Transaction(TransactionType.Sell, new DateOnly(2026, 10, 2), 8));
+        var service = new TransactionService(repository);
+
+        var missingReason = await Assert.ThrowsAsync<ApplicationValidationException>(() => service.CorrectAsync(
+            Correction(buy.Id, 7, null)));
+        Assert.Contains("correctionReason", missingReason.Errors.Keys);
+
+        var oversell = await Assert.ThrowsAsync<ApplicationValidationException>(() => service.CorrectAsync(
+            Correction(buy.Id, 7, "Correct purchase quantity")));
+        Assert.Contains("quantity", oversell.Errors.Keys);
+        Assert.Equal(2, repository.Transactions.Count);
+    }
+
+    [Fact]
+    public async Task List_ReturnsChronologicalHistory()
+    {
+        var repository = new FakeRepository();
+        repository.Transactions.Add(Transaction(TransactionType.Buy, new DateOnly(2026, 10, 3), 1));
+        repository.Transactions.Add(Transaction(TransactionType.Buy, new DateOnly(2026, 10, 1), 1));
+
+        var results = await new TransactionService(repository).ListAsync(AccountId, ItemId);
+
+        Assert.Equal([new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 3)],
+            results.Select(item => item.Transaction.TradeDate).ToArray());
+    }
+
+    private static CorrectTransactionCommand Correction(Guid transactionId, decimal quantity, string? reason) =>
+        new(AccountId, ItemId, transactionId, TransactionType.Buy, new DateOnly(2026, 10, 1), null,
+            quantity, 20.0812m, Math.Round(quantity * 20.0812m, 2), 0, "CAD", null, reason);
+
     private static CreateTransactionCommand ValidCommand() =>
         new(
             AccountId,
@@ -111,6 +233,7 @@ public sealed class TransactionServiceTests
             null,
             10,
             20.0812m,
+            200.81m,
             0,
             "cad",
             null);
@@ -123,6 +246,7 @@ public sealed class TransactionServiceTests
             date,
             quantity,
             20.0812m,
+            Math.Round(quantity * 20.0812m, 2),
             0,
             "CAD",
             createdAtUtc: new DateTimeOffset(date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero));
@@ -134,6 +258,9 @@ public sealed class TransactionServiceTests
         public int SaveCount { get; private set; }
 
         public Task<AccountInvestment?> FindActiveAssignmentAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken) =>
+            Task.FromResult(Assignment);
+
+        public Task<AccountInvestment?> FindAssignmentAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken) =>
             Task.FromResult(Assignment);
 
         public Task<bool> CurrencyExistsAsync(string currencyCode, CancellationToken cancellationToken) =>

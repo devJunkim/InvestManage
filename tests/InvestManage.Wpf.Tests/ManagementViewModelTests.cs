@@ -245,6 +245,66 @@ public sealed class ManagementViewModelTests
         Assert.False(viewModel.RequiresCalculationConfirmation);
     }
 
+    [Fact]
+    public async Task Transactions_LoadHistoryAndSaveCorrectionWithoutRemovingOriginal()
+    {
+        var api = new FakeApiClient();
+        var account = new InvestmentAccountResponse(AccountId, UserId, "RRSP",
+            InvestmentAccountType.RegisteredRetirementSavingsPlan, "CAD", false);
+        api.Accounts.Add(account);
+        api.Assigned.Add(Item());
+        api.Transactions.Add(TransactionResponse(TransactionType.Buy, new DateOnly(2026, 10, 1), 10));
+        var viewModel = new TransactionsViewModel(api);
+        viewModel.SetCurrentUser(User());
+        await viewModel.RefreshAccountsAsync();
+        viewModel.SelectedAccount = account;
+        await viewModel.LoadInvestmentsAsync();
+        viewModel.SelectedInvestment = Assert.Single(viewModel.Investments);
+        await viewModel.LoadHistoryAsync();
+        viewModel.SelectedHistoryTransaction = Assert.Single(viewModel.TransactionHistory);
+
+        viewModel.BeginCorrectionCommand.Execute(null);
+        viewModel.Quantity = 12;
+        viewModel.Amount = 240.97m;
+        viewModel.CorrectionReason = "Broker statement correction";
+        await viewModel.SaveAsync();
+
+        Assert.Equal(2, viewModel.TransactionHistory.Count);
+        Assert.True(viewModel.TransactionHistory.Single(item => item.CorrectionReason is null).IsSuperseded);
+        Assert.Equal("Broker statement correction", api.LastCorrection?.CorrectionReason);
+        Assert.False(viewModel.IsCorrectionMode);
+    }
+
+    [Theory]
+    [InlineData(TransactionType.CashDistribution)]
+    [InlineData(TransactionType.Fee)]
+    public async Task Transactions_CashOnlyTypes_SaveAmountWithoutCalculation(TransactionType type)
+    {
+        var api = new FakeApiClient();
+        var account = new InvestmentAccountResponse(AccountId, UserId, "RRSP",
+            InvestmentAccountType.RegisteredRetirementSavingsPlan, "CAD", false);
+        api.Accounts.Add(account);
+        api.Assigned.Add(Item());
+        var viewModel = new TransactionsViewModel(api);
+        viewModel.SetCurrentUser(User());
+        await viewModel.RefreshAccountsAsync();
+        viewModel.SelectedAccount = account;
+        await viewModel.LoadInvestmentsAsync();
+        viewModel.SelectedInvestment = Assert.Single(viewModel.Investments);
+        viewModel.SelectedType = type;
+        viewModel.Amount = 25.50m;
+
+        await viewModel.SaveAsync();
+
+        Assert.Equal(25.50m, api.LastTransaction?.Amount);
+        Assert.Equal(0, api.LastTransaction?.Quantity);
+    }
+
+    private static TransactionResponse TransactionResponse(TransactionType type, DateOnly date, decimal quantity) =>
+        new(Guid.NewGuid(), AccountId, ItemId, type, date, null, quantity, 20.0812m,
+            Math.Round(quantity * 20.0812m, 2), 0, "CAD", null, DateTimeOffset.UtcNow,
+            null, null, false);
+
     private static InvestmentItemResponse Item() =>
         new(ItemId, "TDB3046", "TD Canadian Index Fund", InvestmentType.MutualFund, "CAD", "TD", 4, null, false);
 
@@ -272,6 +332,8 @@ public sealed class ManagementViewModelTests
         public (Guid AccountId, Guid ItemId)? LastAssignment { get; private set; }
         public (Guid AccountId, Guid ItemId)? LastTransactionTarget { get; private set; }
         public CreateTransactionRequest? LastTransaction { get; private set; }
+        public CorrectTransactionRequest? LastCorrection { get; private set; }
+        public List<TransactionResponse> Transactions { get; } = [];
 
         public Task<SystemStatusResponse> GetSystemStatusAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new SystemStatusResponse("InvestManage API", "1.0.0", "Test", DateTimeOffset.UtcNow));
@@ -341,7 +403,7 @@ public sealed class ManagementViewModelTests
         {
             LastTransactionTarget = (accountId, investmentItemId);
             LastTransaction = request;
-            return Task.FromResult(new TransactionResponse(
+            var response = new TransactionResponse(
                 Guid.NewGuid(),
                 accountId,
                 investmentItemId,
@@ -350,10 +412,36 @@ public sealed class ManagementViewModelTests
                 request.SettlementDate,
                 request.Quantity,
                 request.UnitPrice,
+                request.Amount,
                 request.Fees,
                 request.CurrencyCode ?? string.Empty,
                 request.Notes,
-                DateTimeOffset.UtcNow));
+                DateTimeOffset.UtcNow,
+                null,
+                null,
+                false);
+            Transactions.Add(response);
+            return Task.FromResult(response);
+        }
+
+        public Task<IReadOnlyList<TransactionResponse>> GetTransactionsAsync(Guid accountId, Guid investmentItemId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TransactionResponse>>(Transactions.OrderBy(item => item.TradeDate).ToList());
+
+        public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Transactions.Single(item => item.Id == transactionId));
+
+        public Task<TransactionResponse> CorrectTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CorrectTransactionRequest request, CancellationToken cancellationToken = default)
+        {
+            LastCorrection = request;
+            var index = Transactions.FindIndex(item => item.Id == transactionId);
+            Transactions[index] = Transactions[index] with { IsSuperseded = true };
+            var response = new TransactionResponse(
+                Guid.NewGuid(), accountId, investmentItemId, request.Type, request.TradeDate,
+                request.SettlementDate, request.Quantity, request.UnitPrice, request.Amount, request.Fees,
+                request.CurrencyCode ?? string.Empty, request.Notes, DateTimeOffset.UtcNow,
+                transactionId, request.CorrectionReason, false);
+            Transactions.Add(response);
+            return Task.FromResult(response);
         }
     }
 }

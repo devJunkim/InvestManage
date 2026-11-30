@@ -109,6 +109,35 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
             request,
             cancellationToken);
 
+    public Task<IReadOnlyList<TransactionResponse>> GetTransactionsAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        CancellationToken cancellationToken = default) =>
+        GetListAsync<TransactionResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/transactions",
+            cancellationToken);
+
+    public Task<TransactionResponse> GetTransactionAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        Guid transactionId,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<TransactionResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/transactions/{transactionId:D}",
+            cancellationToken);
+
+    public Task<TransactionResponse> CorrectTransactionAsync(
+        Guid accountId,
+        Guid investmentItemId,
+        Guid transactionId,
+        CorrectTransactionRequest request,
+        CancellationToken cancellationToken = default) =>
+        SendForResponseAsync<TransactionResponse>(
+            HttpMethod.Post,
+            $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/transactions/{transactionId:D}/corrections",
+            request,
+            cancellationToken);
+
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken)
     {
         using var response = await httpClient.GetAsync(path, cancellationToken);

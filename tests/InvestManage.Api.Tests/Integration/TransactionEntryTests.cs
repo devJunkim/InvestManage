@@ -23,10 +23,12 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
             new DateOnly(2026, 10, 10),
             10.5m,
             20.0812m,
+            210.85m,
             9.99m,
             "cad",
             "Opening purchase"));
-        Assert.Equal(HttpStatusCode.Created, buyResponse.StatusCode);
+        Assert.True(buyResponse.StatusCode == HttpStatusCode.Created,
+            await buyResponse.Content.ReadAsStringAsync());
         var buy = await buyResponse.Content.ReadFromJsonAsync<TransactionResponse>();
         Assert.Equal(10.5m, buy?.Quantity);
         Assert.Equal(20.0812m, buy?.UnitPrice);
@@ -39,6 +41,7 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
             null,
             4.25m,
             21.1234m,
+            89.77m,
             0m,
             "CAD",
             null));
@@ -50,6 +53,7 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
             null,
             6.25000001m,
             21.1234m,
+            132.02m,
             0m,
             "CAD",
             null));
@@ -72,14 +76,74 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
             0,
             -1,
             -1,
+            -1,
             "CA",
             null));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         Assert.Equal(
-            ["currencyCode", "fees", "quantity", "settlementDate", "unitPrice"],
+            ["amount", "currencyCode", "fees", "quantity", "settlementDate", "unitPrice"],
             (problem?.Errors.Keys ?? []).OrderBy(key => key).ToArray());
+    }
+
+    [Fact]
+    public async Task HistoryAndCorrection_PreserveOriginalAndReturnChronologicalAuditTrail()
+    {
+        await factory.ResetDatabaseAsync();
+        using var client = factory.CreateClient();
+        var (accountId, itemId) = await CreateAssignedInvestmentAsync(client);
+
+        var buyResponse = await PostAsync(client, accountId, itemId, new CreateTransactionRequest(
+            TransactionType.Buy, new DateOnly(2026, 10, 3), null, 10, 20, 200, 0, "CAD", "Original"));
+        var original = await buyResponse.Content.ReadFromJsonAsync<TransactionResponse>();
+        var originalId = Assert.IsType<TransactionResponse>(original).Id;
+
+        var cashResponse = await PostAsync(client, accountId, itemId, new CreateTransactionRequest(
+            TransactionType.CashDistribution, new DateOnly(2026, 10, 2), null, 0, 0, 15.25m, 0, "CAD", "Dividend"));
+        Assert.Equal(HttpStatusCode.Created, cashResponse.StatusCode);
+
+        var correctionResponse = await client.PostAsJsonAsync(
+            $"/api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions/{originalId:D}/corrections",
+            new CorrectTransactionRequest(
+                TransactionType.Buy, new DateOnly(2026, 10, 3), null, 12, 20, 240, 0, "CAD",
+                "Corrected", "Broker statement correction"));
+        Assert.Equal(HttpStatusCode.Created, correctionResponse.StatusCode);
+        var correction = await correctionResponse.Content.ReadFromJsonAsync<TransactionResponse>();
+        Assert.Equal(originalId, correction?.CorrectsTransactionId);
+
+        var history = await client.GetFromJsonAsync<List<TransactionResponse>>(
+            $"/api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions");
+
+        Assert.Equal(3, history?.Count);
+        Assert.Equal(TransactionType.CashDistribution, history?[0].Type);
+        Assert.True(history?.Single(item => item.Id == originalId).IsSuperseded);
+        Assert.False(history?.Single(item => item.Id == correction!.Id).IsSuperseded);
+
+        var detail = await client.GetFromJsonAsync<TransactionResponse>(
+            $"/api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions/{correction!.Id:D}");
+        Assert.Equal("Broker statement correction", detail?.CorrectionReason);
+    }
+
+    [Theory]
+    [InlineData(TransactionType.ReinvestedDistribution, 2, 10, 20)]
+    [InlineData(TransactionType.CashDistribution, 0, 0, 20)]
+    [InlineData(TransactionType.Fee, 0, 0, 20)]
+    [InlineData(TransactionType.TransferIn, 2, 0, 0)]
+    public async Task AdditionalTransactionType_ValidShape_IsAccepted(
+        TransactionType type,
+        decimal quantity,
+        decimal unitPrice,
+        decimal amount)
+    {
+        await factory.ResetDatabaseAsync();
+        using var client = factory.CreateClient();
+        var (accountId, itemId) = await CreateAssignedInvestmentAsync(client);
+
+        var response = await PostAsync(client, accountId, itemId, new CreateTransactionRequest(
+            type, new DateOnly(2026, 10, 9), null, quantity, unitPrice, amount, 0, "CAD", null));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     private static Task<HttpResponseMessage> PostAsync(

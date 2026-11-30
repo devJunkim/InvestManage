@@ -51,6 +51,23 @@ public sealed class InvestManageDbContextModelTests
         Assert.Equal(8, price.GetScale());
         Assert.Equal(28, transaction.FindProperty(nameof(Transaction.Quantity))!.GetPrecision());
         Assert.Equal(8, transaction.FindProperty(nameof(Transaction.Quantity))!.GetScale());
+        Assert.Equal(19, transaction.FindProperty(nameof(Transaction.Amount))!.GetPrecision());
+        Assert.Equal(4, transaction.FindProperty(nameof(Transaction.Amount))!.GetScale());
+    }
+
+    [Fact]
+    public void Transaction_CorrectionLinkIsUniqueAndRestrictive()
+    {
+        var entity = _model.FindEntityType(typeof(Transaction))!;
+        var index = Assert.Single(entity.GetIndexes(), candidate =>
+            candidate.Properties.Select(property => property.Name).SequenceEqual([
+                nameof(Transaction.CorrectsTransactionId)
+            ]));
+        var selfReference = Assert.Single(entity.GetForeignKeys(), foreignKey =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Transaction));
+
+        Assert.True(index.IsUnique);
+        Assert.Equal(DeleteBehavior.Restrict, selfReference.DeleteBehavior);
     }
 
     [Fact]

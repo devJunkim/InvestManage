@@ -6,6 +6,7 @@ public sealed record CreateTransactionRequest(
     DateOnly? SettlementDate,
     decimal Quantity,
     decimal UnitPrice,
+    decimal Amount,
     decimal Fees,
     string? CurrencyCode,
     string? Notes);

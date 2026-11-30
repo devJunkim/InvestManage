@@ -33,6 +33,10 @@ The Investments tab supports:
 
 All selectors and editable fields use native WPF controls. API validation problem details are displayed as field-specific messages while preserving the entered form values.
 
+## Transaction workflow
+
+The Transactions tab combines transaction targeting and chronological history on the left with entry and correction on the right. History rows expose correction state and audit details. Selecting an effective row and choosing **Correct selected** copies it into the form; saving creates a linked replacement and preserves the original. The type selector supports buys, sells, reinvested and cash distributions, fees, and transfer-in/transfer-out activity with type-specific guidance.
+
 ## Testable layers
 
-`InvestManage.Client.Tests` verifies HTTP routes, JSON contracts, user access, filtering, lifecycle requests, assignment, and validation-problem translation. `InvestManage.Wpf.Tests` verifies registration, view-model filtering, editable investment fields, account loading, assignment, and local validation states without opening a desktop window. Application and API integration tests cover registration rules, duplicate identities, password hashing, and login by email or Login ID.
+`InvestManage.Client.Tests` verifies HTTP routes, JSON contracts, user access, filtering, lifecycle requests, assignment, transaction history/correction routes, and validation-problem translation. `InvestManage.Wpf.Tests` verifies registration, view-model filtering, editable investment fields, account loading, assignment, transaction calculations, history, and correction state without opening a desktop window. Application and API integration tests cover registration rules, transaction-type validation, chronological history, traceable corrections, holdings safety, password hashing, and login by email or Login ID.

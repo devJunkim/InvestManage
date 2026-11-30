@@ -18,29 +18,83 @@
 
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="3*" />
                 <ColumnDefinition Width="18" />
-                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="2*" />
             </Grid.ColumnDefinitions>
 
-            <GroupBox Header="Transaction target">
-                <StackPanel>
-                    <TextBlock Text="Account" />
-                    <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
-                              DisplayMemberPath="Name" />
-                    <TextBlock Text="Assigned investment" />
-                    <ComboBox ItemsSource="{Binding Investments}" SelectedItem="{Binding SelectedInvestment}"
-                              DisplayMemberPath="Name" />
-                    <TextBlock Text="Select an active account and one of its assigned investments."
-                               Foreground="#64748B" TextWrapping="Wrap" Margin="0,8,0,0" />
-                </StackPanel>
-            </GroupBox>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <GroupBox Grid.Column="2" Header="Buy or sell">
+                <GroupBox Header="Transaction target">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Account" />
+                            <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                                      DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Assigned investment" />
+                            <ComboBox ItemsSource="{Binding Investments}" SelectedItem="{Binding SelectedInvestment}"
+                                      DisplayMemberPath="Name" />
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Grid.Row="2" Header="Transaction history">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="Refresh history" Command="{Binding RefreshHistoryCommand}" />
+                            <Button Content="Correct selected" Command="{Binding BeginCorrectionCommand}" />
+                        </StackPanel>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding TransactionHistory}"
+                                  SelectedItem="{Binding SelectedHistoryTransaction}"
+                                  AutoGenerateColumns="False" IsReadOnly="True"
+                                  SelectionMode="Single" SelectionUnit="FullRow">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Trade date" Binding="{Binding TradeDate}" Width="Auto" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" />
+                                <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity}" Width="Auto" />
+                                <DataGridTextColumn Header="Unit price" Binding="{Binding UnitPrice}" Width="Auto" />
+                                <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="Auto" />
+                                <DataGridCheckBoxColumn Header="Adjusted" Binding="{Binding IsSuperseded}" Width="70" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                            <TextBlock Text="Selected transaction details" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding SelectedHistoryTransaction.Notes, StringFormat=Notes: {0}}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedHistoryTransaction.CorrectionReason, StringFormat=Correction reason: {0}}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedHistoryTransaction.CorrectsTransactionId, StringFormat=Corrects transaction: {0}}"
+                                       Foreground="#64748B" />
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+            </Grid>
+
+            <GroupBox Grid.Column="2" Header="Transaction entry or correction">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="Transaction type" />
                         <ComboBox ItemsSource="{Binding TransactionTypes}" SelectedItem="{Binding SelectedType}" />
+                        <TextBlock Text="{Binding TypeGuidance}" Foreground="#64748B"
+                                   TextWrapping="Wrap" Margin="0,4,0,8" />
                         <TextBlock Text="Trade date" />
                         <DatePicker SelectedDate="{Binding TradeDate}" />
                         <TextBlock Text="Settlement date (optional)" />
@@ -57,11 +111,16 @@
                         <TextBox Text="{Binding CurrencyCode, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" />
                         <TextBlock Text="Notes" />
                         <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" Height="80"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="64"
+                                 VerticalScrollBarVisibility="Auto" />
+                        <TextBlock Text="Correction reason (required when correcting)" />
+                        <TextBox Text="{Binding CorrectionReason, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="54"
                                  VerticalScrollBarVisibility="Auto" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <Button Content="Calculate" Click="CalculateClicked" />
-                            <Button Content="Save transaction" Click="SaveClicked" />
+                            <Button Content="{Binding SaveButtonText}" Click="SaveClicked" />
+                            <Button Content="Cancel correction" Command="{Binding CancelCorrectionCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
