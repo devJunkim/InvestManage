@@ -13,6 +13,38 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
     : IClassFixture<InvestManageApiFactory>
 {
     [Fact]
+    public async Task AccountAndPortfolioSummary_AggregateInvestmentAndShowMissingPrice()
+    {
+        await factory.ResetDatabaseAsync();
+        using var client = factory.CreateClient();
+        var (accountId, itemId) = await CreateAssignedInvestmentAsync(client);
+        var buy = await PostAsync(client, accountId, itemId,
+            new CreateTransactionRequest(TransactionType.Buy, new DateOnly(2026, 10, 8), null,
+                10m, 20m, 200m, 0m, "CAD", null));
+        Assert.Equal(HttpStatusCode.Created, buy.StatusCode);
+
+        var path = $"/api/v1/investment-accounts/{accountId:D}/valuation?asOfDate=2026-10-10";
+        var withoutPrice = await client.GetFromJsonAsync<AccountValuationResponse>(path);
+        Assert.Equal(1, withoutPrice?.MissingPriceCount);
+        Assert.Null(withoutPrice?.MarketValue);
+
+        var saved = await client.PutAsJsonAsync($"/api/v1/investment-items/{itemId:D}/prices/manual",
+            new SaveManualPriceRequest(new DateOnly(2026, 10, 9), 21m,
+                InvestManage.Contracts.Prices.PriceType.NetAssetValue));
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var account = await client.GetFromJsonAsync<AccountValuationResponse>(path);
+        Assert.Equal(210m, account?.MarketValue);
+        Assert.Equal(10m, account?.TotalGain);
+        Assert.Single(account!.Investments);
+
+        var portfolio = await client.GetFromJsonAsync<PortfolioValuationResponse>(
+            $"/api/v1/users/{InvestManageApiFactory.UserId:D}/portfolio/valuation?asOfDate=2026-10-10");
+        Assert.Equal(210m, portfolio?.MarketValue);
+        Assert.Equal(0, portfolio?.MissingPriceCount);
+    }
+
+    [Fact]
     public async Task Valuation_UsesLatestPriorPriceAndReportsMissingPrices()
     {
         await factory.ResetDatabaseAsync();
