@@ -6,8 +6,25 @@ namespace InvestManage.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/investment-accounts/{accountId:guid}/investments/{investmentItemId:guid}/valuation")]
-public sealed class PortfolioController(InvestmentValuationService service, PortfolioSummaryService summaries) : ControllerBase
+public sealed class PortfolioController(InvestmentValuationService service, PortfolioSummaryService summaries,
+    PortfolioSeriesService series) : ControllerBase
 {
+    [HttpGet("/api/v1/investment-accounts/{accountId:guid}/series")]
+    public async Task<ActionResult<PortfolioSeriesResponse>> AccountSeries(Guid accountId,
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
+    {
+        if (from is null || to is null) return MissingRange();
+        return Ok(Map(await series.AccountAsync(accountId, from.Value, to.Value, cancellationToken)));
+    }
+
+    [HttpGet("/api/v1/users/{userId:guid}/portfolio/series")]
+    public async Task<ActionResult<PortfolioSeriesResponse>> UserSeries(Guid userId,
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken cancellationToken)
+    {
+        if (from is null || to is null) return MissingRange();
+        return Ok(Map(await series.UserAsync(userId, from.Value, to.Value, cancellationToken)));
+    }
+
     [HttpGet("/api/v1/investment-accounts/{accountId:guid}/valuation")]
     public async Task<ActionResult<AccountValuationResponse>> Account(Guid accountId,
         [FromQuery] DateOnly? asOfDate, CancellationToken cancellationToken)
@@ -55,6 +72,14 @@ public sealed class PortfolioController(InvestmentValuationService service, Port
             result.NetContributions, result.BookCost, result.RealizedGain, result.MarketValue,
             result.TotalGain, result.ReturnPercent, result.MissingPriceCount);
 
+    private static PortfolioSeriesResponse Map(PortfolioSeries result) =>
+        new(result.CurrencyCode, result.From, result.To,
+            result.Points.Select(point => new PortfolioSeriesPointResponse(point.Date,
+                point.NetContributions, point.MarketValue, point.TotalGain, point.MissingPriceCount)).ToList());
+
     private ActionResult MissingDate() => ValidationProblem(new ValidationProblemDetails(
         new Dictionary<string, string[]> { ["asOfDate"] = ["An as-of date is required."] }));
+
+    private ActionResult MissingRange() => ValidationProblem(new ValidationProblemDetails(
+        new Dictionary<string, string[]> { ["dateRange"] = ["Start and end dates are required."] }));
 }
