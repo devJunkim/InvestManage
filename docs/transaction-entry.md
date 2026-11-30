@@ -1,50 +1,57 @@
-# Buy and sell transaction entry
+# Transaction entry, history, and corrections
 
-INVEST-22 adds the first transaction-ledger workflow to the API and WPF client.
+INVEST-22 introduced buy and sell entry. INVEST-23 adds chronological history, detail lookup, traceable corrections, and distribution, fee, and transfer activity.
 
 ## API
 
-Create a transaction for an investment already assigned to an active account:
+All endpoints are scoped to an investment already assigned to an account:
 
 ```http
+GET  /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions
+GET  /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions/{transactionId}
 POST /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions
-Content-Type: application/json
+POST /api/v1/investment-accounts/{accountId}/investments/{investmentItemId}/transactions/{transactionId}/corrections
 ```
 
-The request contains the transaction type (`Buy` or `Sell`), trade date, optional settlement date, quantity, unit price, fees, currency, and optional notes. A successful request returns `201 Created` and the persisted transaction.
+History is returned in deterministic chronological order: trade date, creation timestamp, then identifier. A successful create or correction returns `201 Created`. Validation failures use standard validation problem details with field-level messages.
 
-Validation failures use standard validation problem details with field-level messages. The API rejects:
+## Audit-friendly corrections
 
-- non-positive quantities and unit prices;
-- negative fees;
-- unsupported currencies or transaction types;
-- settlement dates before the trade date;
-- values exceeding the supported decimal precision;
-- transactions for an archived or unassigned account investment; and
-- sells that would make the dated transaction ledger negative.
+A correction never updates or deletes the original financial record. The API creates a replacement transaction whose `CorrectsTransactionId` points to the prior record and whose required `CorrectionReason` explains the change.
 
-Overselling validation evaluates transactions by trade date, creation timestamp, and identifier. This also prevents a backdated sell from making a later balance negative.
+History returns both records. `IsSuperseded` identifies a record that has been replaced. Only the latest effective record in a correction chain contributes to holdings, so the audit trail remains complete without double-counting units. A superseded record cannot be corrected again; select its latest replacement instead.
+
+## Transaction types and validation
+
+| Type | Holdings effect | Required values | Values that must be zero |
+| --- | --- | --- | --- |
+| `Buy` | Adds units | Quantity, unit price, amount | None |
+| `Sell` | Removes units | Quantity, unit price, amount | None |
+| `ReinvestedDistribution` | Adds units | Quantity, unit price, amount | None |
+| `CashDistribution` | No unit change | Amount | Quantity, unit price, fees |
+| `Fee` | No unit change | Amount | Quantity, unit price, separate fees |
+| `TransferIn` | Adds units | Quantity | None; unit price, amount, and fees may be zero |
+| `TransferOut` | Removes units | Quantity | None; unit price, amount, and fees may be zero |
+
+All transactions require a trade date and supported currency. Settlement date is optional but cannot precede trade date. Quantity supports eight decimal places, unit price supports eight, and amount and fees support four. Notes are optional and limited to 2,000 characters; correction reasons are limited to 500.
+
+The ledger rejects sells, transfer-outs, and corrections that would make dated units held negative. Validation evaluates only effective records in trade-date, creation-time, and identifier order, including backdated activity.
 
 ## WPF workflow
 
 After signing in, open **Transactions**:
 
-1. Select **Load accounts**.
-2. Select an active account.
-3. Select one of its assigned investments.
-4. Enter the buy or sell details.
-5. Enter any two of quantity, unit price, and amount, then select **Calculate** or **Save transaction**.
-6. Select **Save transaction**.
+1. Select **Load accounts**, an active account, and an assigned investment.
+2. Review the chronological history on the left; selecting a row shows its notes and correction metadata.
+3. To enter activity, select a type and complete the fields described in the guidance below the type selector.
+4. For unit-and-price activity, enter any two of quantity, unit price, and amount and select **Calculate**, or save directly.
+5. To correct a row, select it, choose **Correct selected**, edit the copied values, enter a reason, and choose **Save correction**. Use **Cancel correction** to return to normal entry.
 
-The form calculates the missing value as follows:
+For unit-and-price activity, the form calculates values as follows:
 
-- Quantity and amount calculate unit price using the selected investment's configured price precision.
+- Quantity and amount calculate unit price using the investment's configured price precision.
 - Quantity and unit price calculate amount rounded to two decimal places.
 - Unit price and amount calculate quantity rounded to eight decimal places.
-- When all three values were entered manually, the form asks for confirmation and replaces unit price with amount divided by quantity, rounded to the investment's configured price precision.
+- When all three are entered, confirmation is required before unit price is replaced with amount divided by quantity at the investment's configured precision.
 
-Amount is a derived entry aid and is not stored as an independent database value. Persisted quantity and unit price remain the authoritative transaction values, avoiding inconsistent financial records.
-
-The WPF application sends the request through `InvestManage.Client`; it never connects directly to SQL Server.
-
-Transaction history and controlled corrections are intentionally scheduled for INVEST-23.
+Amount is persisted as part of the transaction record. The WPF application communicates through `InvestManage.Client`; it never connects directly to SQL Server.

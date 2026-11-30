@@ -132,7 +132,7 @@ Deliverables:
 - Tests for fractional units, partial sales, invalid overselling, and transaction ordering.
 - Extend transaction types later with reinvested distribution, cash distribution/dividend, fee, and transfer.
 
-INVEST-22 introduces buy and sell entry through the API and WPF client, including field-level validation, fractional values, deterministic ordering metadata, and full-ledger overselling protection. Transaction history and corrections remain in INVEST-23; reusable date-based holdings calculations remain in INVEST-24.
+INVEST-22 introduces buy and sell entry through the API and WPF client, including field-level validation, fractional values, deterministic ordering metadata, and full-ledger overselling protection. INVEST-23 adds chronological history/detail views, immutable linked corrections, persisted amounts, and reinvested distribution, cash distribution, fee, transfer-in, and transfer-out activity. Reusable date-based holdings calculations remain in INVEST-24.
 
 Completion criteria:
 
@@ -335,4 +335,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-22 review and integration: verify buy and sell entry against the local API and SQL Server, then merge after CI passes.
+Complete INVEST-23 review and integration: verify transaction history and corrections against the local API and SQL Server, then merge after CI passes. Continue with INVEST-24 date-based holdings calculations.

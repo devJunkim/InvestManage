@@ -82,6 +82,7 @@ public sealed class InvestManageApiFactory : WebApplicationFactory<Program>
             new DateOnly(2026, 10, 6),
             10.5m,
             20.0812m,
+            210.85m,
             0m,
             "CAD");
 

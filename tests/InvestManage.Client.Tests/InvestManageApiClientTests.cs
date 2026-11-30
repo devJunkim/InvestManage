@@ -101,7 +101,7 @@ public sealed class InvestManageApiClientTests
         var accountId = Guid.Parse("23bcd69b-6806-4981-a4fc-0ee93a27c123");
         var itemId = Guid.Parse("1fe4ca47-03e6-4be9-87de-178b66e3e550");
         var handler = new RecordingHandler(_ => JsonResponse(HttpStatusCode.Created, $$"""
-            {"id":"9ca83866-463a-4e91-a5d4-8c4f6c8a3f01","accountId":"{{accountId}}","investmentItemId":"{{itemId}}","type":"Buy","tradeDate":"2026-10-09","settlementDate":null,"quantity":12.345678,"unitPrice":20.0812,"fees":0,"currencyCode":"CAD","notes":null,"createdAtUtc":"2026-10-09T12:00:00Z"}
+            {"id":"9ca83866-463a-4e91-a5d4-8c4f6c8a3f01","accountId":"{{accountId}}","investmentItemId":"{{itemId}}","type":"Buy","tradeDate":"2026-10-09","settlementDate":null,"quantity":12.345678,"unitPrice":20.0812,"amount":247.93,"fees":0,"currencyCode":"CAD","notes":null,"createdAtUtc":"2026-10-09T12:00:00Z","correctsTransactionId":null,"correctionReason":null,"isSuperseded":false}
             """));
         var client = CreateClient(handler);
 
@@ -114,6 +114,7 @@ public sealed class InvestManageApiClientTests
                 null,
                 12.345678m,
                 20.0812m,
+                247.93m,
                 0,
                 "CAD",
                 null));
@@ -124,6 +125,35 @@ public sealed class InvestManageApiClientTests
             $"api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions",
             RelativeUri(handler.Requests.Single()));
         Assert.Contains("12.345678", handler.Requests.Single().Body);
+    }
+
+    [Fact]
+    public async Task TransactionHistoryAndCorrection_UseAuditRoutes()
+    {
+        var accountId = Guid.Parse("23bcd69b-6806-4981-a4fc-0ee93a27c123");
+        var itemId = Guid.Parse("1fe4ca47-03e6-4be9-87de-178b66e3e550");
+        var transactionId = Guid.Parse("9ca83866-463a-4e91-a5d4-8c4f6c8a3f01");
+        var transactionJson = $$"""
+            {"id":"{{transactionId}}","accountId":"{{accountId}}","investmentItemId":"{{itemId}}","type":"Buy","tradeDate":"2026-10-09","settlementDate":null,"quantity":12,"unitPrice":20,"amount":240,"fees":0,"currencyCode":"CAD","notes":null,"createdAtUtc":"2026-10-09T12:00:00Z","correctsTransactionId":null,"correctionReason":null,"isSuperseded":false}
+            """;
+        var handler = new RecordingHandler(request => request.Method == HttpMethod.Get
+            ? JsonResponse(HttpStatusCode.OK, $"[{transactionJson}]")
+            : JsonResponse(HttpStatusCode.Created, transactionJson));
+        var client = CreateClient(handler);
+
+        var history = await client.GetTransactionsAsync(accountId, itemId);
+        await client.CorrectTransactionAsync(accountId, itemId, transactionId,
+            new CorrectTransactionRequest(TransactionType.Buy, new DateOnly(2026, 10, 9), null,
+                12, 20, 240, 0, "CAD", null, "Corrected quantity"));
+
+        Assert.Single(history);
+        Assert.Equal(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions",
+            RelativeUri(handler.Requests[0]));
+        Assert.Equal(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{itemId:D}/transactions/{transactionId:D}/corrections",
+            RelativeUri(handler.Requests[1]));
+        Assert.Contains("Corrected quantity", handler.Requests[1].Body);
     }
 
     private static InvestManageApiClient CreateClient(HttpMessageHandler handler) =>

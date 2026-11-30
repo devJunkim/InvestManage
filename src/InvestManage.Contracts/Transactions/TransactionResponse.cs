@@ -9,7 +9,11 @@ public sealed record TransactionResponse(
     DateOnly? SettlementDate,
     decimal Quantity,
     decimal UnitPrice,
+    decimal Amount,
     decimal Fees,
     string CurrencyCode,
     string? Notes,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    Guid? CorrectsTransactionId,
+    string? CorrectionReason,
+    bool IsSuperseded);
