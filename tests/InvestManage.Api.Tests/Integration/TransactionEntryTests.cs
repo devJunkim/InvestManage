@@ -13,6 +13,47 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
     : IClassFixture<InvestManageApiFactory>
 {
     [Fact]
+    public async Task SelectedInvestmentSeries_AggregatesAcrossAccountsAndRejectsUnownedSelection()
+    {
+        await factory.ResetDatabaseAsync();
+        using var client = factory.CreateClient();
+        var (firstAccount, itemId) = await CreateAssignedInvestmentAsync(client);
+        var secondResponse = await client.PostAsJsonAsync("/api/v1/investment-accounts",
+            new CreateInvestmentAccountRequest(InvestManageApiFactory.UserId, "TFSA",
+                InvestmentAccountType.TaxFreeSavingsAccount, "CAD"));
+        secondResponse.EnsureSuccessStatusCode();
+        var second = await secondResponse.Content.ReadFromJsonAsync<InvestmentAccountResponse>();
+        var secondAccount = Assert.IsType<InvestmentAccountResponse>(second).Id;
+        (await client.PostAsync($"/api/v1/investment-accounts/{secondAccount:D}/investments/{itemId:D}", null))
+            .EnsureSuccessStatusCode();
+
+        foreach (var (accountId, quantity, amount) in new[]
+                 {
+                     (firstAccount, 10m, 200m), (secondAccount, 5m, 100m)
+                 })
+        {
+            (await PostAsync(client, accountId, itemId,
+                new CreateTransactionRequest(TransactionType.Buy, new DateOnly(2026, 10, 8), null,
+                    quantity, 20m, amount, 0m, "CAD", null))).EnsureSuccessStatusCode();
+        }
+        (await client.PutAsJsonAsync($"/api/v1/investment-items/{itemId:D}/prices/manual",
+            new SaveManualPriceRequest(new DateOnly(2026, 10, 9), 21m, PriceType.NetAssetValue)))
+            .EnsureSuccessStatusCode();
+
+        var path = $"/api/v1/users/{InvestManageApiFactory.UserId:D}/portfolio/investment-series"
+            + $"?from=2026-10-08&to=2026-10-10&investmentItemIds={itemId:D}";
+        var result = await client.GetFromJsonAsync<List<InvestmentSelectionSeriesResponse>>(path);
+        var selected = Assert.Single(result!);
+        Assert.Equal("TDB3046", selected.Code);
+        Assert.Equal(300m, selected.Series.Points[1].NetContributions);
+        Assert.Equal(315m, selected.Series.Points[1].MarketValue);
+        Assert.Null(selected.Series.Points[0].MarketValue);
+
+        var unowned = await client.GetAsync(path.Replace(itemId.ToString("D"), Guid.NewGuid().ToString("D")));
+        Assert.Equal(HttpStatusCode.BadRequest, unowned.StatusCode);
+    }
+
+    [Fact]
     public async Task DailySeries_CarriesForwardPricesAndMarksMissingValueDates()
     {
         await factory.ResetDatabaseAsync();
