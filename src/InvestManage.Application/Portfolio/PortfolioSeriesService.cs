@@ -43,8 +43,9 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
             throw Error("currencyCode", "Portfolio series require one currency until FX conversion is available.");
 
         var loaded = new List<InvestmentData>();
+        var priceCache = new Dictionary<Guid, IReadOnlyList<PriceHistory>>();
         foreach (var account in owned)
-            loaded.AddRange(await LoadAccountAsync(account, to, cancellationToken));
+            loaded.AddRange(await LoadAccountAsync(account, to, cancellationToken, priceCache: priceCache));
         return Build(owned.FirstOrDefault()?.CurrencyCode ?? "CAD", from, to, loaded);
     }
 
@@ -60,8 +61,9 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
             throw new ResourceNotFoundException("User", userId);
 
         var loaded = new List<InvestmentData>();
+        var priceCache = new Dictionary<Guid, IReadOnlyList<PriceHistory>>();
         foreach (var account in await accounts.ListAsync(userId, true, cancellationToken))
-            loaded.AddRange(await LoadAccountAsync(account, to, cancellationToken, selected));
+            loaded.AddRange(await LoadAccountAsync(account, to, cancellationToken, selected, priceCache));
 
         if (loaded.Select(data => data.Item.Id).Distinct().Count() != selected.Length)
             throw Error("investmentItemIds", "Every selected investment must be assigned to one of your accounts.");
@@ -78,7 +80,8 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
     }
 
     private async Task<IReadOnlyList<InvestmentData>> LoadAccountAsync(InvestmentAccount account, DateOnly to,
-        CancellationToken cancellationToken, IReadOnlyCollection<Guid>? selectedIds = null)
+        CancellationToken cancellationToken, IReadOnlyCollection<Guid>? selectedIds = null,
+        Dictionary<Guid, IReadOnlyList<PriceHistory>>? priceCache = null)
     {
         var items = await investments.ListForAccountAsync(account.Id, true, cancellationToken);
         var result = new List<InvestmentData>();
@@ -91,7 +94,11 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
             var ledger = await transactions.ListForAssignmentAsync(assignment.Id, cancellationToken);
             if (ledger.Any(transaction => transaction.CurrencyCode != item.CurrencyCode))
                 throw Error("currencyCode", "Transactions must match the investment currency.");
-            var history = await prices.ListAsync(item.Id, null, to, cancellationToken);
+            if (priceCache is null || !priceCache.TryGetValue(item.Id, out var history))
+            {
+                history = await prices.ListAsync(item.Id, null, to, cancellationToken);
+                priceCache?.Add(item.Id, history);
+            }
             var preferred = item.Type is InvestmentType.MutualFund or InvestmentType.SegregatedFund
                 ? PriceType.NetAssetValue : PriceType.MarketClose;
             var orderedPrices = history.OrderBy(price => price.PriceDate)
@@ -99,7 +106,7 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
                 .ThenBy(price => price.Source == "Manual" ? 1 : 0)
                 .ThenBy(price => price.Source, StringComparer.Ordinal)
                 .ToList();
-            result.Add(new InvestmentData(item, ledger, orderedPrices));
+            result.Add(new InvestmentData(item, TransactionLedger.EffectiveThrough(ledger, to), orderedPrices));
         }
         return result;
     }
@@ -115,7 +122,7 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
             foreach (var item in investments)
             {
                 var selected = item.PriceOn(date);
-                var value = InvestmentPerformanceCalculator.Calculate(item.Transactions, date, selected?.Price);
+                var value = item.PerformanceOn(date, selected?.Price);
                 net += value.NetContributions;
                 if (value.Units > 0 && !value.MarketValue.HasValue) missing++;
                 market += value.MarketValue ?? 0m;
@@ -143,10 +150,18 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
         IReadOnlyList<PriceHistory> prices)
     {
         private int priceIndex;
+        private int transactionIndex;
         private PriceHistory? currentPrice;
+        private readonly InvestmentPerformanceAccumulator performance = new();
 
         public InvestmentItem Item { get; } = item;
-        public IReadOnlyList<Transaction> Transactions { get; } = transactions;
+
+        public InvestmentPerformance PerformanceOn(DateOnly date, decimal? price)
+        {
+            while (transactionIndex < transactions.Count && transactions[transactionIndex].TradeDate <= date)
+                performance.Apply(transactions[transactionIndex++]);
+            return performance.Snapshot(price);
+        }
 
         public PriceHistory? PriceOn(DateOnly date)
         {

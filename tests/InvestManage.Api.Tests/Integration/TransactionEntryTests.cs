@@ -51,6 +51,12 @@ public sealed class TransactionEntryTests(InvestManageApiFactory factory)
 
         var unowned = await client.GetAsync(path.Replace(itemId.ToString("D"), Guid.NewGuid().ToString("D")));
         Assert.Equal(HttpStatusCode.BadRequest, unowned.StatusCode);
+
+        var tooMany = await client.GetAsync(
+            $"/api/v1/users/{InvestManageApiFactory.UserId:D}/portfolio/investment-series"
+            + "?from=2026-10-08&to=2026-10-10"
+            + string.Concat(Enumerable.Range(0, 11).Select(_ => $"&investmentItemIds={Guid.NewGuid():D}")));
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
     }
 
     [Fact]
