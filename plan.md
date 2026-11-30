@@ -210,11 +210,11 @@ Completion criteria:
 
 ## Phase 7 — Charts and performance
 
-**Status:** In progress
+**Status:** Complete
 
 Suggested branch: `portfolio-charts`
 
-INVEST-34 adds selected-investment daily series to the API. INVEST-35 adds WPF chart controls, comparison modes, smoothing, and drawing downsampling. Measured query tuning follows.
+INVEST-34 adds selected-investment daily series to the API. INVEST-35 adds WPF chart controls, comparison modes, smoothing, and drawing downsampling. INVEST-36 applies rolling ledger calculations, shares price lookups across accounts, and verifies query indexes and ten-year performance.
 
 Deliverables:
 
@@ -343,4 +343,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-35 WPF charts review, then measure and tune multi-year chart queries.
+Complete INVEST-36 chart performance review. Phase 8 authentication and authorization follows.
