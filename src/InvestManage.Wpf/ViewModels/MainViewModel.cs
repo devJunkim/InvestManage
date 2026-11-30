@@ -15,10 +15,12 @@ public sealed class MainViewModel : OperationalViewModel
         Investments = new InvestmentsViewModel(apiClient);
         Transactions = new TransactionsViewModel(apiClient);
         Prices = new PricesViewModel(apiClient);
+        Dashboard = new DashboardViewModel(apiClient);
         UserAccess.CurrentUserChanged += user =>
         {
             Accounts.SetCurrentUser(user);
             Transactions.SetCurrentUser(user);
+            _ = Dashboard.SetCurrentUserAsync(user);
             OnPropertyChanged(nameof(IsAuthenticated));
         };
         CheckApiCommand = new AsyncCommand(CheckApiAsync);
@@ -32,6 +34,7 @@ public sealed class MainViewModel : OperationalViewModel
 
     public TransactionsViewModel Transactions { get; }
     public PricesViewModel Prices { get; }
+    public DashboardViewModel Dashboard { get; }
 
     public bool IsAuthenticated => UserAccess.IsAuthenticated;
 
