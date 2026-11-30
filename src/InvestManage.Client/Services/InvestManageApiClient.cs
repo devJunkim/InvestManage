@@ -5,6 +5,7 @@ using InvestManage.Contracts.Accounts;
 using InvestManage.Contracts.Investments;
 using InvestManage.Contracts.Transactions;
 using InvestManage.Contracts.Prices;
+using InvestManage.Contracts.Portfolio;
 using InvestManage.Contracts.Users;
 
 namespace InvestManage.Client.Services;
@@ -151,6 +152,12 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
         PriceCsvRequest request, CancellationToken cancellationToken = default) =>
         SendForResponseAsync<PriceCsvImportResponse>(HttpMethod.Post,
             $"api/v1/investment-items/{investmentItemId:D}/prices/csv/import", request, cancellationToken);
+
+    public Task<InvestmentValuationResponse> GetInvestmentValuationAsync(Guid accountId, Guid investmentItemId,
+        DateOnly asOfDate, CancellationToken cancellationToken = default) =>
+        GetAsync<InvestmentValuationResponse>(
+            $"api/v1/investment-accounts/{accountId:D}/investments/{investmentItemId:D}/valuation?asOfDate={asOfDate:yyyy-MM-dd}",
+            cancellationToken);
 
     public Task<TransactionResponse> GetTransactionAsync(
         Guid accountId,
