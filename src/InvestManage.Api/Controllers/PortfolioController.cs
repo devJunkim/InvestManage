@@ -25,6 +25,17 @@ public sealed class PortfolioController(InvestmentValuationService service, Port
         return Ok(Map(await series.UserAsync(userId, from.Value, to.Value, cancellationToken)));
     }
 
+    [HttpGet("/api/v1/users/{userId:guid}/portfolio/investment-series")]
+    public async Task<ActionResult<IReadOnlyList<InvestmentSelectionSeriesResponse>>> InvestmentSeries(Guid userId,
+        [FromQuery] Guid[] investmentItemIds, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        CancellationToken cancellationToken)
+    {
+        if (from is null || to is null) return MissingRange();
+        var result = await series.InvestmentsAsync(userId, investmentItemIds, from.Value, to.Value, cancellationToken);
+        return Ok(result.Select(item => new InvestmentSelectionSeriesResponse(
+            item.InvestmentItemId, item.Code, item.Name, Map(item.Series))).ToArray());
+    }
+
     [HttpGet("/api/v1/investment-accounts/{accountId:guid}/valuation")]
     public async Task<ActionResult<AccountValuationResponse>> Account(Guid accountId,
         [FromQuery] DateOnly? asOfDate, CancellationToken cancellationToken)

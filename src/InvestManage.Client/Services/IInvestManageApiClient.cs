@@ -36,6 +36,8 @@ public interface IInvestManageApiClient
     Task<PortfolioValuationResponse> GetPortfolioValuationAsync(Guid userId, DateOnly asOfDate, CancellationToken cancellationToken = default);
     Task<PortfolioSeriesResponse> GetAccountSeriesAsync(Guid accountId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     Task<PortfolioSeriesResponse> GetPortfolioSeriesAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
+        IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CreateTransactionAsync(Guid accountId, Guid investmentItemId, CreateTransactionRequest request, CancellationToken cancellationToken = default);
     Task<TransactionResponse> CorrectTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CorrectTransactionRequest request, CancellationToken cancellationToken = default);

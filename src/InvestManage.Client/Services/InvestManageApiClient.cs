@@ -179,6 +179,13 @@ public sealed class InvestManageApiClient(HttpClient httpClient) : IInvestManage
         GetAsync<PortfolioSeriesResponse>(
             $"api/v1/users/{userId:D}/portfolio/series?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", cancellationToken);
 
+    public Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
+        IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default) =>
+        GetAsync<IReadOnlyList<InvestmentSelectionSeriesResponse>>(
+            $"api/v1/users/{userId:D}/portfolio/investment-series?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}"
+            + string.Concat(investmentItemIds.Select(id => $"&investmentItemIds={id:D}")), cancellationToken);
+
     public Task<TransactionResponse> GetTransactionAsync(
         Guid accountId,
         Guid investmentItemId,

@@ -542,6 +542,11 @@ public sealed class ManagementViewModelTests
             DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
+            IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task<TransactionResponse> GetTransactionAsync(Guid accountId, Guid investmentItemId, Guid transactionId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Transactions.Single(item => item.Id == transactionId));
 

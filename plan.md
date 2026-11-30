@@ -210,9 +210,11 @@ Completion criteria:
 
 ## Phase 7 — Charts and performance
 
-**Status:** Planned
+**Status:** In progress
 
 Suggested branch: `portfolio-charts`
+
+INVEST-34 adds selected-investment daily series to the API. WPF chart controls, smoothing, comparison modes, downsampling, and measured tuning follow.
 
 Deliverables:
 
@@ -341,4 +343,4 @@ For each phase:
 
 ## Next action
 
-Complete INVEST-33 WPF workflow review, then begin Phase 7 chart API and desktop chart views.
+Complete INVEST-34 selected-investment series review, then build WPF chart controls and rendering.

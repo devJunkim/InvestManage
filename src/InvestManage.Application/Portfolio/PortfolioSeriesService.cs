@@ -15,6 +15,8 @@ public sealed record PortfolioSeriesPoint(DateOnly Date, decimal NetContribution
     decimal? MarketValue, decimal? TotalGain, int MissingPriceCount);
 public sealed record PortfolioSeries(string CurrencyCode, DateOnly From, DateOnly To,
     IReadOnlyList<PortfolioSeriesPoint> Points);
+public sealed record InvestmentSelectionSeries(Guid InvestmentItemId, string Code, string Name,
+    PortfolioSeries Series);
 
 public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts,
     IInvestmentItemRepository investments, ITransactionRepository transactions,
@@ -46,12 +48,41 @@ public sealed class PortfolioSeriesService(IInvestmentAccountRepository accounts
         return Build(owned.FirstOrDefault()?.CurrencyCode ?? "CAD", from, to, loaded);
     }
 
+    public async Task<IReadOnlyList<InvestmentSelectionSeries>> InvestmentsAsync(Guid userId,
+        IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateRange(from, to);
+        var selected = investmentItemIds.Distinct().ToArray();
+        if (selected.Length is 0 or > 10 || selected.Any(id => id == Guid.Empty))
+            throw Error("investmentItemIds", "Select between one and ten investments.");
+        if (!await accounts.UserExistsAsync(userId, cancellationToken))
+            throw new ResourceNotFoundException("User", userId);
+
+        var loaded = new List<InvestmentData>();
+        foreach (var account in await accounts.ListAsync(userId, true, cancellationToken))
+            loaded.AddRange(await LoadAccountAsync(account, to, cancellationToken, selected));
+
+        if (loaded.Select(data => data.Item.Id).Distinct().Count() != selected.Length)
+            throw Error("investmentItemIds", "Every selected investment must be assigned to one of your accounts.");
+        if (loaded.Select(data => data.Item.CurrencyCode).Distinct().Skip(1).Any())
+            throw Error("currencyCode", "Selected investments must share one currency until FX conversion is available.");
+
+        return selected.Select(id =>
+        {
+            var matching = loaded.Where(data => data.Item.Id == id).ToArray();
+            var item = matching[0].Item;
+            return new InvestmentSelectionSeries(id, item.Code, item.Name,
+                Build(item.CurrencyCode, from, to, matching));
+        }).ToArray();
+    }
+
     private async Task<IReadOnlyList<InvestmentData>> LoadAccountAsync(InvestmentAccount account, DateOnly to,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, IReadOnlyCollection<Guid>? selectedIds = null)
     {
         var items = await investments.ListForAccountAsync(account.Id, true, cancellationToken);
         var result = new List<InvestmentData>();
-        foreach (var item in items)
+        foreach (var item in selectedIds is null ? items : items.Where(item => selectedIds.Contains(item.Id)))
         {
             if (item.CurrencyCode != account.CurrencyCode)
                 throw Error("currencyCode", "Account investments must match the account currency.");
