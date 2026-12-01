@@ -31,8 +31,8 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Margin="0,8,0,10">
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#334155" />
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Grid Grid.Row="2">
@@ -81,7 +81,7 @@
                                  AcceptsReturn="True" TextWrapping="Wrap" Height="90"
                                  VerticalScrollBarVisibility="Auto" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Save" Command="{Binding SaveCommand}" />
+                            <Button Content="Save" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}" />
                             <Button Content="{Binding LifecycleAction}" Command="{Binding ArchiveOrReactivateCommand}"
                                     IsEnabled="{Binding CanChangeLifecycle}" />
                         </StackPanel>

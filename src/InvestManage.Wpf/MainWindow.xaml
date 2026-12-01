@@ -2,28 +2,114 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:InvestManage.Wpf.Views"
-        Title="InvestManage" Height="850" Width="1380" MinHeight="650" MinWidth="1050"
+        Title="InvestManage" Height="900" Width="1440" MinHeight="700" MinWidth="1100"
+        WindowStartupLocation="CenterScreen"
         Background="{StaticResource SurfaceBrush}">
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Background="#17365D" Padding="22,14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="InvestManage" Foreground="White" FontSize="28" FontWeight="SemiBold" />
-                    <TextBlock Text="Windows investment management" Foreground="#D7E4F3" FontSize="14" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ApiStatus}" Foreground="White" VerticalAlignment="Center" Margin="0,0,14,0" />
-                    <Button Content="Check API" Command="{Binding CheckApiCommand}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <TabControl Margin="18" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-            <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}">
+    <TabControl SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}" TabStripPlacement="Left">
+        <TabControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Vertical" />
+            </ItemsPanelTemplate>
+        </TabControl.ItemsPanel>
+        <TabControl.ItemContainerStyle>
+            <Style TargetType="TabItem">
+                <Setter Property="Foreground" Value="#AEC5D0" />
+                <Setter Property="FontSize" Value="15" />
+                <Setter Property="Width" Value="206" />
+                <Setter Property="Margin" Value="8,2" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="NavBackground" Background="Transparent" CornerRadius="9"
+                                    Padding="16,12">
+                                <TextBlock Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="NavBackground" Property="Background"
+                                            Value="{StaticResource SidebarSelectedBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="NavBackground" Property="Opacity" Value="0.82" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.42" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </TabControl.ItemContainerStyle>
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <Grid Background="{StaticResource SurfaceBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="224" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource SidebarBrush}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="24,26,12,30">
+                                <Border Background="{StaticResource PrimaryBrush}" Width="42" Height="42"
+                                        CornerRadius="12" HorizontalAlignment="Left">
+                                    <TextBlock Text="IM" Foreground="White" FontSize="17"
+                                               FontWeight="Bold" VerticalAlignment="Center"
+                                               HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="InvestManage" Foreground="White" FontSize="21"
+                                           FontWeight="SemiBold" Margin="0,14,0,3" />
+                                <TextBlock Text="YOUR PORTFOLIO" Foreground="#86ADB9"
+                                           FontSize="11" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="PERSONAL INVESTING"
+                                       Foreground="#789AA8" FontSize="11" Margin="24,0,0,24" />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsPresenter Margin="0,0,0,12" />
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="90" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="0,0,0,1" Padding="28,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="INVESTMENT WORKSPACE" FontSize="11"
+                                               FontWeight="SemiBold" Foreground="{StaticResource PrimaryBrush}" />
+                                    <TextBlock Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                               Style="{StaticResource PageTitleStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding UserAccess.SessionDescription}"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding ApiStatus}" Foreground="{StaticResource MutedBrush}"
+                                                   MaxWidth="310" TextTrimming="CharacterEllipsis"
+                                                   HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                    <Button Content="Check API" Command="{Binding CheckApiCommand}" Margin="0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Row="1" Padding="12">
+                            <ContentPresenter ContentSource="SelectedContent" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </ControlTemplate>
+        </TabControl.Template>
+        <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}">
                 <views:DashboardView DataContext="{Binding Dashboard}" />
             </TabItem>
             <TabItem Header="Charts" IsEnabled="{Binding IsAuthenticated}">
@@ -47,6 +133,5 @@
             <TabItem Header="Settings">
                 <views:ApiSettingsView DataContext="{Binding Settings}" />
             </TabItem>
-        </TabControl>
-    </DockPanel>
+    </TabControl>
 </Window>
