@@ -3,33 +3,43 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="12">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Account" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <ComboBox Width="240" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
-                      DisplayMemberPath="Name" Margin="0,0,16,0"/>
-            <TextBlock Text="As of" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <DatePicker SelectedDate="{Binding AsOfDate}" Margin="0,0,16,0"/>
-            <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
-            <TextBlock Text="{Binding Currency}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-        </StackPanel>
+        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1" CornerRadius="12" Padding="16">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="VIEW" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ComboBox Width="250" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                          DisplayMemberPath="Name" Margin="0,0,18,0"/>
+                <TextBlock Text="AS OF" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <DatePicker SelectedDate="{Binding AsOfDate}" Width="160" Margin="0,0,18,0"/>
+                <Button Content="Refresh overview" Command="{Binding RefreshCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,14,0"/>
+                <TextBlock Text="{Binding Currency}" Foreground="{StaticResource MutedBrush}"
+                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
         <StackPanel Grid.Row="1" Margin="0,8,0,12">
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#334155"/>
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}"/>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap"/>
         </StackPanel>
-        <WrapPanel Grid.Row="2" Margin="0,0,0,12">
-            <GroupBox Header="Market value" Width="210" Margin="0,0,12,0">
-                <TextBlock Text="{Binding MarketValue, StringFormat=N2, TargetNullValue=Unavailable}" FontSize="22"/>
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,4">
+            <GroupBox Header="Market value" Margin="0,0,12,12">
+                <TextBlock Text="{Binding MarketValue, StringFormat=N2, TargetNullValue=Unavailable}"
+                           Style="{StaticResource KpiValueStyle}"/>
             </GroupBox>
-            <GroupBox Header="Total gain / loss" Width="210" Margin="0,0,12,0">
-                <TextBlock Text="{Binding TotalGain, StringFormat=N2, TargetNullValue=Unavailable}" FontSize="22"/>
+            <GroupBox Header="Total gain / loss" Margin="0,0,12,12">
+                <TextBlock Text="{Binding TotalGain, StringFormat=N2, TargetNullValue=Unavailable}"
+                           Style="{StaticResource KpiValueStyle}"/>
             </GroupBox>
-            <GroupBox Header="Net contributions" Width="210" Margin="0,0,12,0">
-                <TextBlock Text="{Binding NetContributions, StringFormat=N2}" FontSize="22"/>
+            <GroupBox Header="Net contributions" Margin="0,0,12,12">
+                <TextBlock Text="{Binding NetContributions, StringFormat=N2}"
+                           Style="{StaticResource KpiValueStyle}"/>
             </GroupBox>
-            <GroupBox Header="Missing prices" Width="170">
-                <TextBlock Text="{Binding MissingPriceCount}" FontSize="22"/>
+            <GroupBox Header="Missing prices" Margin="0,0,0,12">
+                <TextBlock Text="{Binding MissingPriceCount}" Style="{StaticResource KpiValueStyle}"/>
             </GroupBox>
-        </WrapPanel>
+        </UniformGrid>
         <GroupBox Grid.Row="3" Header="Holdings">
             <DataGrid ItemsSource="{Binding Holdings}" IsReadOnly="True" AutoGenerateColumns="False">
                 <DataGrid.Columns>

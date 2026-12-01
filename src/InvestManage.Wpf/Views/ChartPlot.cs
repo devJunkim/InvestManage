@@ -10,9 +10,16 @@ public sealed class ChartPlot : FrameworkElement
 {
     private static readonly Brush[] Palette =
     [
-        Brushes.SteelBlue, Brushes.DarkOrange, Brushes.SeaGreen, Brushes.MediumVioletRed,
-        Brushes.DarkCyan, Brushes.SlateBlue, Brushes.Firebrick, Brushes.OliveDrab,
-        Brushes.DarkGoldenrod, Brushes.DimGray
+        new SolidColorBrush(Color.FromRgb(18, 108, 119)),
+        new SolidColorBrush(Color.FromRgb(66, 91, 171)),
+        new SolidColorBrush(Color.FromRgb(218, 126, 46)),
+        new SolidColorBrush(Color.FromRgb(151, 85, 155)),
+        new SolidColorBrush(Color.FromRgb(43, 139, 103)),
+        new SolidColorBrush(Color.FromRgb(186, 80, 93)),
+        new SolidColorBrush(Color.FromRgb(75, 138, 178)),
+        new SolidColorBrush(Color.FromRgb(153, 129, 53)),
+        new SolidColorBrush(Color.FromRgb(107, 102, 160)),
+        new SolidColorBrush(Color.FromRgb(102, 116, 128))
     ];
 
     public static readonly DependencyProperty LinesProperty = DependencyProperty.Register(

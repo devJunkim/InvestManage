@@ -8,7 +8,8 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.ColumnSpan="3" Background="#E8F1FA" Padding="12" Margin="0,0,0,12"
+        <Border Grid.ColumnSpan="3" Background="{StaticResource SoftAccentBrush}" CornerRadius="10"
+                Padding="16" Margin="0,0,0,12"
                 Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Sign out" Command="{Binding LogoutCommand}"
@@ -18,8 +19,8 @@
         </Border>
 
         <StackPanel Grid.Row="1" Margin="0,0,0,10">
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#334155" />
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Grid Grid.Row="2">
@@ -29,7 +30,7 @@
                 <ColumnDefinition Width="1*" />
             </Grid.ColumnDefinitions>
 
-            <GroupBox Grid.Column="2" Header="Create user"
+            <GroupBox Grid.Column="2" Header="Create user" VerticalAlignment="Top"
                       Visibility="{Binding IsRegistrationVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
@@ -44,21 +45,21 @@
                         <TextBlock Text="Password (minimum 8 characters)" />
                         <PasswordBox x:Name="RegistrationPasswordBox" PasswordChanged="RegistrationPasswordChanged" />
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="Save" Click="CreateUserClicked" />
+                            <Button Content="Save" Click="CreateUserClicked" Style="{StaticResource PrimaryButtonStyle}" />
                             <Button Content="Cancel" Click="CancelRegistrationClicked" Margin="12,0,0,0" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </GroupBox>
 
-            <GroupBox Grid.Column="0" Header="Sign in">
+            <GroupBox Grid.Column="0" Header="Sign in" VerticalAlignment="Top">
                 <StackPanel>
                     <TextBlock Text="Email or Login ID" />
                     <TextBox Text="{Binding LoginIdentifier, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="Password" />
                     <PasswordBox x:Name="LoginPasswordBox" PasswordChanged="LoginPasswordChanged" />
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <Button Content="Sign in" Click="SignInClicked" />
+                        <Button Content="Sign in" Click="SignInClicked" Style="{StaticResource PrimaryButtonStyle}" />
                         <Button Content="Create New" Command="{Binding ShowRegistrationCommand}" Margin="12,0,0,0" />
                     </StackPanel>
                 </StackPanel>

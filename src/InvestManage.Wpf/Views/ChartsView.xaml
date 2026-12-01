@@ -4,10 +4,14 @@
              xmlns:vm="clr-namespace:InvestManage.Wpf.ViewModels"
              xmlns:local="clr-namespace:InvestManage.Wpf.Views">
     <Grid Margin="12">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="304"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1" CornerRadius="12" Margin="0,0,16,0" Padding="16">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,14,0">
-                <TextBlock Text="Chart choices" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <StackPanel>
+                <TextBlock Text="Explore your data" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBlock Text="Choose a scope and date range, then draw the chart."
+                           Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap" Margin="0,0,0,18"/>
                 <TextBlock Text="Scope"/>
                 <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Margin="0,4,0,12"/>
                 <StackPanel>
@@ -52,16 +56,19 @@
                 <DatePicker SelectedDate="{Binding ToDate}" Margin="0,4,0,12"/>
                 <TextBlock Text="Show"/>
                 <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Margin="0,4,0,12"/>
-                <Button Content="Draw chart" Command="{Binding RefreshCommand}"/>
+                <Button Content="Draw chart" Command="{Binding RefreshCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" Margin="0,4,0,0"/>
             </StackPanel>
         </ScrollViewer>
+        </Border>
         <Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <StackPanel Margin="8,0,0,8">
-                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding ErrorMessage}" Foreground="DarkRed" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Border Grid.Row="1" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Margin="8,0,0,0">
+            <Border Grid.Row="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    Background="White" CornerRadius="12" Margin="8,0,0,0">
                 <local:ChartPlot Lines="{Binding ChartLines}" Mode="{Binding Mode}"/>
             </Border>
         </Grid>
