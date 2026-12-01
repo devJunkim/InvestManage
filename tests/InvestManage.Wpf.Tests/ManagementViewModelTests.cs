@@ -100,6 +100,7 @@ public sealed class ManagementViewModelTests
         Assert.Equal("TDB3046", Assert.Single(viewModel.Holdings).Code);
         Assert.Equal(0, viewModel.MissingPriceCount);
         Assert.Equal(DashboardChartRange.Last12Months, viewModel.SelectedChartRange.Range);
+        Assert.Equal("Last 12 months", viewModel.SelectedChartRange.Label);
         viewModel.SelectedChartRange = viewModel.ChartRanges.Single(option =>
             option.Range == DashboardChartRange.LastMonth);
         Assert.Equal((new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)),
