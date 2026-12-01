@@ -52,6 +52,8 @@ public sealed class ManagementViewModelTests
         };
         var viewModel = new MainViewModel(api);
         Assert.Equal(2, viewModel.SelectedTabIndex);
+        Assert.False(viewModel.IsAuthenticated);
+        Assert.True(viewModel.ShowUserAccess);
 
         viewModel.UserAccess.LoginIdentifier = "jun";
         viewModel.UserAccess.LoginPassword = "password123";
@@ -59,9 +61,13 @@ public sealed class ManagementViewModelTests
         await viewModel.Dashboard.RefreshAsync();
 
         Assert.Equal(0, viewModel.SelectedTabIndex);
+        Assert.True(viewModel.IsAuthenticated);
+        Assert.False(viewModel.ShowUserAccess);
         Assert.Contains("create your first account", viewModel.Dashboard.StatusMessage);
         viewModel.UserAccess.LogoutCommand.Execute(null);
         Assert.Equal(2, viewModel.SelectedTabIndex);
+        Assert.False(viewModel.IsAuthenticated);
+        Assert.True(viewModel.ShowUserAccess);
     }
 
     [Fact]

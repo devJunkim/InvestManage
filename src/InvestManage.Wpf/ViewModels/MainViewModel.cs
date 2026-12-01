@@ -29,6 +29,7 @@ public sealed class MainViewModel : OperationalViewModel
             _ = Dashboard.SetCurrentUserAsync(user);
             _ = Charts.SetCurrentUserAsync(user);
             OnPropertyChanged(nameof(IsAuthenticated));
+            OnPropertyChanged(nameof(ShowUserAccess));
             SelectedTabIndex = user is null ? 2 : 0;
         };
         CheckApiCommand = new AsyncCommand(CheckApiAsync);
@@ -47,6 +48,7 @@ public sealed class MainViewModel : OperationalViewModel
     public ApiSettingsViewModel Settings { get; }
 
     public bool IsAuthenticated => UserAccess.IsAuthenticated;
+    public bool ShowUserAccess => !IsAuthenticated;
 
     public int SelectedTabIndex
     {

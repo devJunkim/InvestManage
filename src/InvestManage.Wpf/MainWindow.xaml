@@ -99,6 +99,8 @@
                                                    HorizontalAlignment="Right" />
                                     </StackPanel>
                                     <Button Content="Check API" Command="{Binding CheckApiCommand}" Margin="0" />
+                                    <Button Content="Sign out" Command="{Binding UserAccess.LogoutCommand}" Margin="12,0,0,0"
+                                            Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -109,28 +111,36 @@
                 </Grid>
             </ControlTemplate>
         </TabControl.Template>
-        <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}">
+        <TabItem Header="Dashboard" IsEnabled="{Binding IsAuthenticated}"
+                 Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:DashboardView DataContext="{Binding Dashboard}" />
             </TabItem>
-            <TabItem Header="Charts" IsEnabled="{Binding IsAuthenticated}">
+            <TabItem Header="Charts" IsEnabled="{Binding IsAuthenticated}"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:ChartsView DataContext="{Binding Charts}" />
             </TabItem>
-            <TabItem Header="User access">
+            <TabItem Header="User access"
+                     Visibility="{Binding ShowUserAccess, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:UserAccessView DataContext="{Binding UserAccess}" />
             </TabItem>
-            <TabItem Header="Accounts" IsEnabled="{Binding IsAuthenticated}">
+            <TabItem Header="Accounts" IsEnabled="{Binding IsAuthenticated}"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:AccountsView DataContext="{Binding Accounts}" />
             </TabItem>
-            <TabItem Header="Investments" IsEnabled="{Binding IsAuthenticated}">
+            <TabItem Header="Investments" IsEnabled="{Binding IsAuthenticated}"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:InvestmentsView DataContext="{Binding Investments}" />
             </TabItem>
-            <TabItem Header="Transactions" IsEnabled="{Binding IsAuthenticated}">
+            <TabItem Header="Transactions" IsEnabled="{Binding IsAuthenticated}"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:TransactionsView DataContext="{Binding Transactions}" />
             </TabItem>
-            <TabItem Header="Prices" IsEnabled="{Binding IsAuthenticated}">
+            <TabItem Header="Prices" IsEnabled="{Binding IsAuthenticated}"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:PricesView DataContext="{Binding Prices}" />
             </TabItem>
-            <TabItem Header="Settings">
+            <TabItem Header="Settings"
+                     Visibility="{Binding IsAuthenticated, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <views:ApiSettingsView DataContext="{Binding Settings}" />
             </TabItem>
     </TabControl>
