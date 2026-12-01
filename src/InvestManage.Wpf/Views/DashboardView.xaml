@@ -3,6 +3,90 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:InvestManage.Wpf.Views"
              xmlns:vm="clr-namespace:InvestManage.Wpf.ViewModels">
+    <UserControl.Resources>
+        <Style x:Key="DashboardRangeItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBackground" Background="Transparent"
+                                CornerRadius="6" Padding="10,6">
+                            <ContentPresenter ContentSource="Content"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBackground" Property="Background"
+                                        Value="{StaticResource SoftAccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBackground" Property="Background"
+                                        Value="{StaticResource SoftAccentBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DashboardRangeStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="{StaticResource SoftAccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                    CornerRadius="8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      VerticalAlignment="Center" Margin="11,0,4,0"
+                                                      IsHitTestVisible="False"/>
+                                    <Path Grid.Column="1" Data="M 0 0 L 4 4 L 8 0" Stroke="{StaticResource PrimaryBrush}"
+                                          StrokeThickness="1.6" Margin="5,0,11,0"
+                                          VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton Focusable="False" Background="Transparent" BorderThickness="0"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding ElementName=Chrome}"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="155">
+                                    <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
     <Grid Margin="12">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -105,19 +189,38 @@
                     </ScrollViewer>
                 </DockPanel>
             </GroupBox>
-            <GroupBox Grid.Column="2" Header="Portfolio value" Margin="0" Height="320">
+            <Border Grid.Column="2" Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="12" Padding="18" Height="320">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Currency}" FontWeight="SemiBold" FontSize="20" Margin="0,0,8,0"/>
-                        <TextBlock Text="{Binding MarketValue, StringFormat={}{0:N2}, TargetNullValue=Unavailable}"
-                                   FontWeight="SemiBold" FontSize="20" Foreground="{StaticResource PrimaryBrush}"/>
-                    </StackPanel>
-                    <ComboBox Grid.Row="1" ItemsSource="{Binding ChartRanges}"
-                              SelectedItem="{Binding SelectedChartRange, Mode=TwoWay}"
-                              DisplayMemberPath="Label" HorizontalAlignment="Left"
-                              Width="160" Height="30" MinHeight="30" Margin="0,4,0,4"/>
-                    <StackPanel Grid.Row="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <WrapPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Portfolio value" FontSize="16" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Currency}" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       Margin="18,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding MarketValue, StringFormat={}{0:N2}, TargetNullValue=Unavailable}"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding ChartRanges}"
+                                  SelectedItem="{Binding SelectedChartRange, Mode=TwoWay}"
+                                  DisplayMemberPath="Label" Style="{StaticResource DashboardRangeStyle}"
+                                  ItemContainerStyle="{StaticResource DashboardRangeItemStyle}"
+                                  Width="155" Height="28" MinHeight="28" Margin="0"
+                                  VerticalAlignment="Top"/>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Margin="0,9,0,0">
                     <TextBlock Text="{Binding PeriodChangeText}" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -136,16 +239,18 @@
                     <TextBlock Text="{Binding ChartErrorMessage}" Foreground="{StaticResource ErrorBrush}"
                                TextWrapping="Wrap" FontSize="12"/>
                     </StackPanel>
-                    <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
+                    <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
                         <Grid>
-                        <local:ChartPlot Lines="{Binding PortfolioChartLines}" Mode="{x:Static vm:ChartMode.MarketValue}"/>
-                        <TextBlock Text="Loading chart…" Foreground="{StaticResource MutedBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Visibility="{Binding IsChartLoading, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <local:ChartPlot Lines="{Binding PortfolioChartLines}"
+                                             Mode="{x:Static vm:ChartMode.MarketValue}"
+                                             CompactCurrencyAxis="True"/>
+                            <TextBlock Text="Loading chart…" Foreground="{StaticResource MutedBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding IsChartLoading, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         </Grid>
                     </Border>
                 </Grid>
-            </GroupBox>
+            </Border>
         </Grid>
         <GroupBox Grid.Row="4" Header="Holdings">
             <DataGrid ItemsSource="{Binding Holdings}" IsReadOnly="True" AutoGenerateColumns="False" Height="260">

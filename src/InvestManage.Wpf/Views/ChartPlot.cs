@@ -28,6 +28,9 @@ public sealed class ChartPlot : FrameworkElement
     public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
         nameof(Mode), typeof(ChartMode), typeof(ChartPlot),
         new FrameworkPropertyMetadata(ChartMode.MarketValue, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty CompactCurrencyAxisProperty = DependencyProperty.Register(
+        nameof(CompactCurrencyAxis), typeof(bool), typeof(ChartPlot),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<ChartLine>? Lines
     {
@@ -39,6 +42,12 @@ public sealed class ChartPlot : FrameworkElement
     {
         get => (ChartMode)GetValue(ModeProperty);
         set => SetValue(ModeProperty, value);
+    }
+
+    public bool CompactCurrencyAxis
+    {
+        get => (bool)GetValue(CompactCurrencyAxisProperty);
+        set => SetValue(CompactCurrencyAxisProperty, value);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -75,7 +84,11 @@ public sealed class ChartPlot : FrameworkElement
             var y = plot.Top + tick * plot.Height / 4;
             drawingContext.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
             var label = min + (max - min) * (4 - tick) / 4;
-            DrawText(drawingContext, Format(label), new Point(4, y - 9), Brushes.DimGray);
+            var axisText = CompactCurrencyAxis
+                ? FormatCurrencyAxisLabel(label, (max - min) / 4, Lines[0].CurrencyCode,
+                    Math.Max(Math.Abs(min), Math.Abs(max)))
+                : Format(label);
+            DrawText(drawingContext, axisText, new Point(4, y - 9), Brushes.DimGray);
         }
         DrawText(drawingContext, DateOnly.FromDayNumber(first).ToString("yyyy-MM-dd"),
             new Point(plot.Left, plot.Bottom + 6), Brushes.DimGray);
@@ -154,6 +167,30 @@ public sealed class ChartPlot : FrameworkElement
         ? Mode == ChartMode.MarketValue ? value.Value.ToString("N2", CultureInfo.CurrentCulture)
             : value.Value.ToString("N2", CultureInfo.CurrentCulture) + (Mode == ChartMode.ReturnPercent ? "%" : "")
         : "unavailable";
+
+    public static string FormatCurrencyAxisLabel(decimal value, decimal tickStep, string currencyCode,
+        decimal axisMagnitude)
+    {
+        var symbol = currencyCode.ToUpperInvariant() switch
+        {
+            "CAD" or "USD" => "$",
+            "EUR" => "€",
+            "GBP" => "£",
+            _ => currencyCode + " "
+        };
+        var magnitude = Math.Abs(value);
+        var (divisor, suffix) = axisMagnitude switch
+        {
+            >= 1_000_000m => (1_000_000m, "M"),
+            >= 10_000m => (1_000m, "K"),
+            _ => (1m, "")
+        };
+        var scaledStep = Math.Abs(tickStep) / divisor;
+        var decimals = scaledStep >= 1m ? 0 : scaledStep >= .1m ? 1
+            : scaledStep >= .01m ? 2 : 3;
+        return (value < 0 ? "-" : "") + symbol
+            + (magnitude / divisor).ToString($"N{decimals}", CultureInfo.CurrentCulture) + suffix;
+    }
 
     private void DrawText(DrawingContext context, string text, Point origin, Brush brush)
     {

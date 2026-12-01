@@ -7,11 +7,20 @@ using InvestManage.Contracts.Prices;
 using InvestManage.Contracts.Portfolio;
 using InvestManage.Contracts.Users;
 using InvestManage.Wpf.ViewModels;
+using InvestManage.Wpf.Views;
 
 namespace InvestManage.Wpf.Tests;
 
 public sealed class ManagementViewModelTests
 {
+    [Fact]
+    public void DashboardChartAxis_UsesReadableCurrencyLabels()
+    {
+        Assert.Equal("$280K", ChartPlot.FormatCurrencyAxisLabel(280_000m, 50_000m, "CAD", 300_000m));
+        Assert.Equal("$1,986", ChartPlot.FormatCurrencyAxisLabel(1_986.15m, 1m, "CAD", 2_000m));
+        Assert.Equal("€1.5M", ChartPlot.FormatCurrencyAxisLabel(1_500_000m, 100_000m, "EUR", 2_000_000m));
+    }
+
     [Fact]
     public async Task Charts_LoadSelectedInvestmentAndSwitchDisplayMode()
     {
