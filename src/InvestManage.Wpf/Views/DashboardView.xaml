@@ -107,15 +107,18 @@
             </GroupBox>
             <GroupBox Grid.Column="2" Header="Portfolio value" Margin="0" Height="320">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Currency}" FontWeight="SemiBold" FontSize="20" Margin="0,0,8,0"/>
                         <TextBlock Text="{Binding MarketValue, StringFormat={}{0:N2}, TargetNullValue=Unavailable}"
                                    FontWeight="SemiBold" FontSize="20" Foreground="{StaticResource PrimaryBrush}"/>
-                        <TextBlock Text="  ·  Last 12 months" Foreground="{StaticResource MutedBrush}"
-                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
-                    <TextBlock Grid.Row="1" Text="{Binding PeriodChangeText}" Margin="0,8,0,0" FontWeight="SemiBold">
+                    <ComboBox Grid.Row="1" ItemsSource="{Binding ChartRanges}"
+                              SelectedItem="{Binding SelectedChartRange, Mode=TwoWay}"
+                              DisplayMemberPath="Label" HorizontalAlignment="Left"
+                              Width="160" Height="30" MinHeight="30" Margin="0,4,0,4"/>
+                    <StackPanel Grid.Row="2">
+                    <TextBlock Text="{Binding PeriodChangeText}" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="#23815F"/>
@@ -130,8 +133,16 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding ChartErrorMessage}" Foreground="{StaticResource ErrorBrush}"
+                               TextWrapping="Wrap" FontSize="12"/>
+                    </StackPanel>
+                    <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
+                        <Grid>
                         <local:ChartPlot Lines="{Binding PortfolioChartLines}" Mode="{x:Static vm:ChartMode.MarketValue}"/>
+                        <TextBlock Text="Loading chart…" Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding IsChartLoading, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        </Grid>
                     </Border>
                 </Grid>
             </GroupBox>

@@ -7,6 +7,12 @@ using InvestManage.Contracts.Investments;
 namespace InvestManage.Wpf.ViewModels;
 
 public sealed record DashboardAccountOption(Guid? Id, string Name);
+public enum DashboardChartRange
+{
+    Last7Days, LastMonth, Last30Days, Last90Days, Last12Months,
+    ThisQuarter, LastQuarter, Last6Months, YearToDate, LastYear
+}
+public sealed record DashboardChartRangeOption(DashboardChartRange Range, string Label);
 public sealed record DashboardHolding(string Account, string Code, string Name, string Currency,
     decimal Units, decimal BookCost, decimal? MarketValue, decimal? TotalGain,
     DateOnly? PriceDate);
@@ -34,16 +40,45 @@ public sealed class DashboardViewModel : OperationalViewModel
     private decimal? periodChange;
     private decimal? periodChangePercent;
     private IReadOnlyList<ChartLine> portfolioChartLines = [];
+    private DashboardChartRangeOption selectedChartRange;
+    private DateOnly? chartDate;
+    private Guid? chartAccountId;
+    private int chartRequestVersion;
+    private bool isChartLoading;
+    private string? chartErrorMessage;
 
     public DashboardViewModel(IInvestManageApiClient client)
     {
         this.client = client;
+        selectedChartRange = ChartRanges[4];
         RefreshCommand = new AsyncCommand(RefreshAsync);
     }
 
     public ObservableCollection<DashboardAccountOption> Accounts { get; } = [];
     public ObservableCollection<DashboardHolding> Holdings { get; } = [];
     public ObservableCollection<DashboardMover> TopMovers { get; } = [];
+    public IReadOnlyList<DashboardChartRangeOption> ChartRanges { get; } =
+    [
+        new(DashboardChartRange.Last7Days, "Last 7 days"),
+        new(DashboardChartRange.LastMonth, "Last month"),
+        new(DashboardChartRange.Last30Days, "Last 30 days"),
+        new(DashboardChartRange.Last90Days, "Last 90 days"),
+        new(DashboardChartRange.Last12Months, "Last 12 months"),
+        new(DashboardChartRange.ThisQuarter, "This quarter"),
+        new(DashboardChartRange.LastQuarter, "Last quarter"),
+        new(DashboardChartRange.Last6Months, "Last 6 months"),
+        new(DashboardChartRange.YearToDate, "Year to date"),
+        new(DashboardChartRange.LastYear, "Last year")
+    ];
+    public DashboardChartRangeOption SelectedChartRange
+    {
+        get => selectedChartRange;
+        set
+        {
+            if (value is not null && SetProperty(ref selectedChartRange, value) && chartDate is { } date)
+                _ = LoadChartAsync(chartAccountId, date);
+        }
+    }
     public AsyncCommand RefreshCommand { get; }
     public DashboardAccountOption? SelectedAccount { get => selectedAccount; set => SetProperty(ref selectedAccount, value); }
     public DateTime? AsOfDate { get => asOfDate; set => SetProperty(ref asOfDate, value); }
@@ -63,10 +98,15 @@ public sealed class DashboardViewModel : OperationalViewModel
         : $"{Currency} {(PeriodChange > 0 ? "+" : "")}{PeriodChange.Value:N2}{(PeriodChangePercent.HasValue ? $" ({PeriodChangePercent:N2}%)" : "")} {(PeriodChange < 0 ? "▼" : PeriodChange > 0 ? "▲" : "●")}";
     public bool IsPeriodChangeNegative => PeriodChange < 0;
     public IReadOnlyList<ChartLine> PortfolioChartLines { get => portfolioChartLines; private set => SetProperty(ref portfolioChartLines, value); }
+    public bool IsChartLoading { get => isChartLoading; private set => SetProperty(ref isChartLoading, value); }
+    public string? ChartErrorMessage { get => chartErrorMessage; private set => SetProperty(ref chartErrorMessage, value); }
 
     public Task SetCurrentUserAsync(UserResponse? user)
     {
         currentUser = user;
+        chartRequestVersion++;
+        chartDate = null;
+        chartAccountId = null;
         Accounts.Clear();
         Holdings.Clear();
         TopMovers.Clear();
@@ -75,6 +115,8 @@ public sealed class DashboardViewModel : OperationalViewModel
         DailyChange = null;
         PeriodChange = null;
         PortfolioChartLines = [];
+        ChartErrorMessage = null;
+        IsChartLoading = false;
         return user is null ? Task.CompletedTask : RefreshAsync();
     }
 
@@ -90,6 +132,8 @@ public sealed class DashboardViewModel : OperationalViewModel
         SelectedAccount = Accounts.FirstOrDefault(account => account.Id == selectedId) ?? Accounts[0];
 
         var date = DateOnly.FromDateTime(AsOfDate.Value);
+        chartRequestVersion++;
+        chartDate = null;
         var catalog = (await client.GetInvestmentItemsAsync(
             new InvestmentItemFilter(null, null, null, null, true))).ToDictionary(item => item.Id);
         Holdings.Clear();
@@ -111,8 +155,6 @@ public sealed class DashboardViewModel : OperationalViewModel
             MissingPriceCount = result.MissingPriceCount;
             AddRows(result, catalog);
             BuildMovers(result.Investments, previous.Investments, catalog);
-            var series = await client.GetAccountSeriesAsync(accountId, date.AddYears(-1), date);
-            BuildChart(series);
         }
         else
         {
@@ -126,9 +168,10 @@ public sealed class DashboardViewModel : OperationalViewModel
             foreach (var account in result.Accounts) AddRows(account, catalog);
             BuildMovers(result.Accounts.SelectMany(account => account.Investments),
                 previous.Accounts.SelectMany(account => account.Investments), catalog);
-            var series = await client.GetPortfolioSeriesAsync(currentUser.Id, date.AddYears(-1), date);
-            BuildChart(series);
         }
+        chartDate = date;
+        chartAccountId = SelectedAccount.Id;
+        await LoadChartAsync(chartAccountId, date);
         OnPropertyChanged(nameof(DailyChangeText));
         OnPropertyChanged(nameof(PeriodChangeText));
 
@@ -197,5 +240,57 @@ public sealed class DashboardViewModel : OperationalViewModel
             PeriodChange = last - first;
             PeriodChangePercent = first > 0 ? PeriodChange / first * 100m : null;
         }
+    }
+
+    private async Task LoadChartAsync(Guid? accountId, DateOnly date)
+    {
+        if (currentUser is null) return;
+        var requestVersion = ++chartRequestVersion;
+        var userId = currentUser.Id;
+        var (from, to) = GetChartDates(SelectedChartRange.Range, date);
+        ChartErrorMessage = null;
+        IsChartLoading = true;
+        PortfolioChartLines = [];
+        PeriodChange = null;
+        PeriodChangePercent = null;
+        try
+        {
+            var series = accountId is Guid id
+                ? await client.GetAccountSeriesAsync(id, from, to)
+                : await client.GetPortfolioSeriesAsync(userId, from, to);
+            if (requestVersion == chartRequestVersion)
+                BuildChart(series);
+        }
+        catch (Exception exception)
+        {
+            if (requestVersion == chartRequestVersion)
+                ChartErrorMessage = exception.Message;
+        }
+        finally
+        {
+            if (requestVersion == chartRequestVersion)
+                IsChartLoading = false;
+        }
+    }
+
+    public static (DateOnly From, DateOnly To) GetChartDates(DashboardChartRange range, DateOnly asOfDate)
+    {
+        var monthStart = new DateOnly(asOfDate.Year, asOfDate.Month, 1);
+        var quarterStart = new DateOnly(asOfDate.Year, (asOfDate.Month - 1) / 3 * 3 + 1, 1);
+        return range switch
+        {
+            DashboardChartRange.Last7Days => (asOfDate.AddDays(-6), asOfDate),
+            DashboardChartRange.LastMonth => (monthStart.AddMonths(-1), monthStart.AddDays(-1)),
+            DashboardChartRange.Last30Days => (asOfDate.AddDays(-29), asOfDate),
+            DashboardChartRange.Last90Days => (asOfDate.AddDays(-89), asOfDate),
+            DashboardChartRange.Last12Months => (asOfDate.AddYears(-1), asOfDate),
+            DashboardChartRange.ThisQuarter => (quarterStart, asOfDate),
+            DashboardChartRange.LastQuarter => (quarterStart.AddMonths(-3), quarterStart.AddDays(-1)),
+            DashboardChartRange.Last6Months => (asOfDate.AddMonths(-6), asOfDate),
+            DashboardChartRange.YearToDate => (new DateOnly(asOfDate.Year, 1, 1), asOfDate),
+            DashboardChartRange.LastYear => (new DateOnly(asOfDate.Year - 1, 1, 1),
+                new DateOnly(asOfDate.Year - 1, 12, 31)),
+            _ => throw new ArgumentOutOfRangeException(nameof(range))
+        };
     }
 }

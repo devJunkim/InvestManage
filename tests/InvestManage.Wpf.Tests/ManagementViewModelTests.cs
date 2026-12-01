@@ -90,6 +90,27 @@ public sealed class ManagementViewModelTests
         Assert.Equal(210m, viewModel.MarketValue);
         Assert.Equal("TDB3046", Assert.Single(viewModel.Holdings).Code);
         Assert.Equal(0, viewModel.MissingPriceCount);
+        Assert.Equal(DashboardChartRange.Last12Months, viewModel.SelectedChartRange.Range);
+        viewModel.SelectedChartRange = viewModel.ChartRanges.Single(option =>
+            option.Range == DashboardChartRange.LastMonth);
+        Assert.Equal((new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31)),
+            api.LastPortfolioSeriesRange);
+    }
+
+    [Fact]
+    public void Dashboard_ChartRangesUseRollingAndCalendarBoundaries()
+    {
+        var date = new DateOnly(2026, 1, 15);
+        Assert.Equal((new DateOnly(2026, 1, 9), date),
+            DashboardViewModel.GetChartDates(DashboardChartRange.Last7Days, date));
+        Assert.Equal((new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 31)),
+            DashboardViewModel.GetChartDates(DashboardChartRange.LastMonth, date));
+        Assert.Equal((new DateOnly(2025, 10, 1), new DateOnly(2025, 12, 31)),
+            DashboardViewModel.GetChartDates(DashboardChartRange.LastQuarter, date));
+        Assert.Equal((new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31)),
+            DashboardViewModel.GetChartDates(DashboardChartRange.LastYear, date));
+        Assert.Equal((new DateOnly(2026, 1, 1), date),
+            DashboardViewModel.GetChartDates(DashboardChartRange.YearToDate, date));
     }
 
     [Fact]
@@ -477,6 +498,7 @@ public sealed class ManagementViewModelTests
         public PortfolioValuationResponse? PortfolioResult { get; set; }
         public Dictionary<DateOnly, PortfolioValuationResponse> PortfolioResultsByDate { get; } = [];
         public PortfolioSeriesResponse? PortfolioSeriesResult { get; set; }
+        public (DateOnly From, DateOnly To)? LastPortfolioSeriesRange { get; private set; }
         public IReadOnlyList<InvestmentSelectionSeriesResponse> InvestmentSeriesResult { get; set; } = [];
         public IReadOnlyList<Guid>? LastChartSelection { get; private set; }
         public SaveManualPriceRequest? LastManualPrice { get; private set; }
@@ -617,8 +639,11 @@ public sealed class ManagementViewModelTests
             throw new NotImplementedException();
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioSeriesResponse> GetPortfolioSeriesAsync(Guid userId,
-            DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
-            Task.FromResult(PortfolioSeriesResult ?? new PortfolioSeriesResponse("CAD", from, to, []));
+            DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+        {
+            LastPortfolioSeriesRange = (from, to);
+            return Task.FromResult(PortfolioSeriesResult ?? new PortfolioSeriesResponse("CAD", from, to, []));
+        }
 
         public Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
             IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
