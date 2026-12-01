@@ -1,8 +1,11 @@
 <UserControl x:Class="InvestManage.Wpf.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:InvestManage.Wpf.Views"
+             xmlns:vm="clr-namespace:InvestManage.Wpf.ViewModels">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
     <Grid Margin="12">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1" CornerRadius="12" Padding="16">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -40,8 +43,101 @@
                 <TextBlock Text="{Binding MissingPriceCount}" Style="{StaticResource KpiValueStyle}"/>
             </GroupBox>
         </UniformGrid>
-        <GroupBox Grid.Row="3" Header="Holdings">
-            <DataGrid ItemsSource="{Binding Holdings}" IsReadOnly="True" AutoGenerateColumns="False">
+        <Grid Grid.Row="3" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <GroupBox Grid.Column="0" Header="Investment top movers" Margin="0" Height="320">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="{Binding AsOfDate, StringFormat='As of {0:MMM d, yyyy}'}"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Day's change: " FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding DailyChangeText}" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#23815F"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDailyChangeNegative}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DailyChange}" Value="{x:Null}">
+                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding TopMovers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" ToolTip="{Binding Name}"/>
+                                            <TextBlock Text="{Binding Code}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="12,0,0,0">
+                                            <TextBlock Text="{Binding MarketValue, StringFormat={}{0:N2}, TargetNullValue=Unavailable}"
+                                                       HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ChangeText}" HorizontalAlignment="Right" FontSize="12">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#23815F"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Change}" Value="{x:Null}">
+                                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </GroupBox>
+            <GroupBox Grid.Column="2" Header="Portfolio value" Margin="0" Height="320">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Currency}" FontWeight="SemiBold" FontSize="20" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding MarketValue, StringFormat={}{0:N2}, TargetNullValue=Unavailable}"
+                                   FontWeight="SemiBold" FontSize="20" Foreground="{StaticResource PrimaryBrush}"/>
+                        <TextBlock Text="  ·  Last 12 months" Foreground="{StaticResource MutedBrush}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{Binding PeriodChangeText}" Margin="0,8,0,0" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#23815F"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPeriodChangeNegative}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding PeriodChange}" Value="{x:Null}">
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
+                        <local:ChartPlot Lines="{Binding PortfolioChartLines}" Mode="{x:Static vm:ChartMode.MarketValue}"/>
+                    </Border>
+                </Grid>
+            </GroupBox>
+        </Grid>
+        <GroupBox Grid.Row="4" Header="Holdings">
+            <DataGrid ItemsSource="{Binding Holdings}" IsReadOnly="True" AutoGenerateColumns="False" Height="260">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Account" Binding="{Binding Account}" Width="130"/>
                     <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="100"/>
@@ -56,4 +152,5 @@
             </DataGrid>
         </GroupBox>
     </Grid>
+    </ScrollViewer>
 </UserControl>

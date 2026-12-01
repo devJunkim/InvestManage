@@ -93,6 +93,44 @@ public sealed class ManagementViewModelTests
     }
 
     [Fact]
+    public async Task Dashboard_DailyMoverUsesPriceChangeEvenWhenUnitsIncrease()
+    {
+        var date = new DateOnly(2026, 11, 30);
+        var previousDate = date.AddDays(-1);
+        var api = new FakeApiClient();
+        api.Items.Add(Item());
+        api.Accounts.Add(new InvestmentAccountResponse(AccountId, UserId, "RRSP",
+            InvestmentAccountType.RegisteredRetirementSavingsPlan, "CAD", false));
+        var current = new InvestmentValuationResponse(AccountId, ItemId, date, "CAD",
+            12m, 240m, 240m, 0m, 0m, 0m, 240m, 0m, 0m, 0m, 20m, date, "Manual");
+        var previous = current with
+        {
+            AsOfDate = previousDate, Units = 10m, MarketValue = 210m, Price = 21m,
+            PriceDate = previousDate
+        };
+        api.PortfolioResultsByDate[date] = new PortfolioValuationResponse(UserId, "CAD", date,
+            [new AccountValuationResponse(AccountId, "RRSP", "CAD", date,
+                [current], 240m, 240m, 0m, 240m, 0m, 0m, 0)], 240m, 240m, 0m, 240m, 0m, 0m, 0);
+        api.PortfolioResultsByDate[previousDate] = new PortfolioValuationResponse(UserId, "CAD", previousDate,
+            [new AccountValuationResponse(AccountId, "RRSP", "CAD", previousDate,
+                [previous], 210m, 210m, 0m, 210m, 0m, 0m, 0)], 210m, 210m, 0m, 210m, 0m, 0m, 0);
+        api.PortfolioSeriesResult = new PortfolioSeriesResponse("CAD", date.AddYears(-1), date,
+            [new PortfolioSeriesPointResponse(previousDate, 210m, 210m, 0m, 0),
+             new PortfolioSeriesPointResponse(date, 240m, 240m, 0m, 0)]);
+        var viewModel = new DashboardViewModel(api) { AsOfDate = date.ToDateTime(TimeOnly.MinValue) };
+
+        await viewModel.SetCurrentUserAsync(User());
+
+        Assert.Null(viewModel.ErrorMessage);
+        Assert.Equal(-12m, viewModel.DailyChange);
+        Assert.True(viewModel.IsDailyChangeNegative);
+        Assert.Contains("▼", viewModel.DailyChangeText);
+        Assert.Equal(-12m, Assert.Single(viewModel.TopMovers).Change);
+        Assert.Equal(30m, viewModel.PeriodChange);
+        Assert.Equal(2, Assert.Single(viewModel.PortfolioChartLines).Points.Count);
+    }
+
+    [Fact]
     public async Task Prices_SavesManualNavAndRefreshesHistory()
     {
         var api = new FakeApiClient();
@@ -437,6 +475,8 @@ public sealed class ManagementViewModelTests
         public List<TransactionResponse> Transactions { get; } = [];
         public List<PriceHistoryResponse> Prices { get; } = [];
         public PortfolioValuationResponse? PortfolioResult { get; set; }
+        public Dictionary<DateOnly, PortfolioValuationResponse> PortfolioResultsByDate { get; } = [];
+        public PortfolioSeriesResponse? PortfolioSeriesResult { get; set; }
         public IReadOnlyList<InvestmentSelectionSeriesResponse> InvestmentSeriesResult { get; set; } = [];
         public IReadOnlyList<Guid>? LastChartSelection { get; private set; }
         public SaveManualPriceRequest? LastManualPrice { get; private set; }
@@ -570,7 +610,7 @@ public sealed class ManagementViewModelTests
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioValuationResponse> GetPortfolioValuationAsync(
             Guid userId, DateOnly asOfDate, CancellationToken cancellationToken = default) =>
-            Task.FromResult(PortfolioResult!);
+            Task.FromResult(PortfolioResultsByDate.GetValueOrDefault(asOfDate) ?? PortfolioResult!);
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioSeriesResponse> GetAccountSeriesAsync(Guid accountId,
             DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
@@ -578,7 +618,7 @@ public sealed class ManagementViewModelTests
 
         public Task<InvestManage.Contracts.Portfolio.PortfolioSeriesResponse> GetPortfolioSeriesAsync(Guid userId,
             DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
+            Task.FromResult(PortfolioSeriesResult ?? new PortfolioSeriesResponse("CAD", from, to, []));
 
         public Task<IReadOnlyList<InvestmentSelectionSeriesResponse>> GetInvestmentSeriesAsync(Guid userId,
             IReadOnlyList<Guid> investmentItemIds, DateOnly from, DateOnly to,
